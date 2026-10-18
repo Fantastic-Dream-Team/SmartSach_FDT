@@ -227,7 +227,7 @@ if (substr($base, -1) !== '/') {
             <?php endif; ?>
         </div>
     </section>
-    <!-- Inicialización del Mapa de Leaflet.js con CartoDB Positron -->
+    <!-- Inicialización del Mapa de Leaflet.js con OpenStreetMap -->
     <script>
         document.addEventListener("DOMContentLoaded", function() {
             var userLat = <?= $selectedRuta ? $selectedRuta['latitud'] : '8.42867' ?>;
@@ -238,10 +238,10 @@ if (substr($base, -1) !== '/') {
             // Inicializar mapa centrado en la casa del usuario o en David
             var map = L.map('map').setView([userLat, userLon], 14);
 
-            // CartoDB Positron: Tile layer muy limpio, gris claro
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            // OpenStreetMap: Tile layer estándar, gratuito y sin API Key requerida
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
-                attribution: '© OpenStreetMap contributors, © CartoDB'
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             }).addTo(map);
 
             // Las rutas fijas de prueba han sido removidas. 
