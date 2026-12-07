@@ -21,8 +21,21 @@ class ConductorController {
     private $historialModel;
     private $noticiaModel;
     private $notificacionModel;
+    private $db;
 
-    public function __construct() {
+    public function __construct(?array $deps = null) {
+        if ($deps !== null) {
+            $this->usuarioModel = $deps['usuarioModel'] ?? null;
+            $this->rutaModel = $deps['rutaModel'] ?? null;
+            $this->ubicacionModel = $deps['ubicacionModel'] ?? null;
+            $this->camionModel = $deps['camionModel'] ?? null;
+            $this->historialModel = $deps['historialModel'] ?? null;
+            $this->noticiaModel = $deps['noticiaModel'] ?? null;
+            $this->notificacionModel = $deps['notificacionModel'] ?? null;
+            $this->db = $deps['db'] ?? null;
+            return;
+        }
+
         // Verificar autenticación y rol
         if (!isset($_SESSION['user_id']) || ($_SESSION['user_rol'] ?? '') !== 'conductor') {
             if ($this->isApiRequest()) {
@@ -301,29 +314,46 @@ class ConductorController {
      */
     public function updateLocation() {
         header('Content-Type: application/json');
-        
+
+        $rawInput = file_get_contents('php://input');
+        $response = $this->processUpdateLocation($rawInput === false ? '' : $rawInput);
+
+        if ($response['status'] !== 200) {
+            http_response_code($response['status']);
+        }
+
+        echo json_encode($response['body']);
+    }
+
+    /**
+     * Lógica aislada y testeable de updateLocation().
+     * Retorna ['status' => int, 'body' => array] preservando exactamente el comportamiento original.
+     */
+    public function processUpdateLocation(string $rawInput): array {
         try {
             // Leer el cuerpo de la petición (JSON)
-            $input = json_decode(file_get_contents('php://input'), true);
+            $input = json_decode($rawInput, true);
             
             if (!$input) {
-                http_response_code(400);
-                echo json_encode([
-                    'success' => false,
-                    'error' => 'No se recibieron datos JSON válidos.'
-                ]);
-                return;
+                return [
+                    'status' => 400,
+                    'body' => [
+                        'success' => false,
+                        'error' => 'No se recibieron datos JSON válidos.'
+                    ]
+                ];
             }
 
             // Validar ruta_id
             $rutaId = isset($input['ruta_id']) ? $input['ruta_id'] : null;
             if ($rutaId === null || !filter_var($rutaId, FILTER_VALIDATE_INT)) {
-                http_response_code(400);
-                echo json_encode([
-                    'success' => false,
-                    'error' => 'El campo ruta_id es inválido o no provisto.'
-                ]);
-                return;
+                return [
+                    'status' => 400,
+                    'body' => [
+                        'success' => false,
+                        'error' => 'El campo ruta_id es inválido o no provisto.'
+                    ]
+                ];
             }
             $rutaId = (int)$rutaId;
 
@@ -341,12 +371,13 @@ class ConductorController {
                 
                 // Validar límites geográficos de David, Chiriquí (Geo-fencing)
                 if ($latitud < 8.3800 || $latitud > 8.4800 || $longitud < -82.4800 || $longitud > -82.4000) {
-                    http_response_code(400);
-                    echo json_encode([
-                        'success' => false,
-                        'error' => 'Coordenadas fuera de rango. El servicio solo opera en David, Chiriquí.'
-                    ]);
-                    return;
+                    return [
+                        'status' => 400,
+                        'body' => [
+                            'success' => false,
+                            'error' => 'Coordenadas fuera de rango. El servicio solo opera en David, Chiriquí.'
+                        ]
+                    ];
                 }
             }
 
@@ -361,7 +392,7 @@ class ConductorController {
                 }
             } else {
                 // Si no existe, insertar un registro inicial con placa simulada
-                $db = Database::getConnection();
+                $db = $this->db ?? Database::getConnection();
                 $sql = "INSERT INTO public.camiones_rastreo (ruta_id, placa_vehiculo, latitud, longitud) 
                         VALUES (:ruta_id, :placa, :latitud, :longitud)";
                 $stmt = $db->prepare($sql);
@@ -377,22 +408,27 @@ class ConductorController {
                 }
             }
 
-            echo json_encode([
-                'success' => true,
-                'message' => 'Ubicación actualizada con éxito.',
-                'posicion' => [
-                    'latitud' => $latitud,
-                    'longitud' => $longitud
+            return [
+                'status' => 200,
+                'body' => [
+                    'success' => true,
+                    'message' => 'Ubicación actualizada con éxito.',
+                    'posicion' => [
+                        'latitud' => $latitud,
+                        'longitud' => $longitud
+                    ]
                 ]
-            ]);
+            ];
 
         } catch (Throwable $e) {
             error_log('Error en ConductorController::updateLocation: ' . $e->getMessage());
-            http_response_code(500);
-            echo json_encode([
-                'success' => false,
-                'error' => 'Ocurrió un error interno. Intente nuevamente.'
-            ]);
+            return [
+                'status' => 500,
+                'body' => [
+                    'success' => false,
+                    'error' => 'Ocurrió un error interno. Intente nuevamente.'
+                ]
+            ];
         }
     }
 }

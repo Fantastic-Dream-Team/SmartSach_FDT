@@ -13,7 +13,14 @@ class PaymentController {
     private $suscripcionModel;
     private $reporteModel;
 
-    public function __construct() {
+    public function __construct(?array $deps = null) {
+        if ($deps !== null) {
+            $this->pagoModel = $deps['pagoModel'] ?? null;
+            $this->suscripcionModel = $deps['suscripcionModel'] ?? null;
+            $this->reporteModel = $deps['reporteModel'] ?? null;
+            return;
+        }
+
         $this->pagoModel = new Pago();
         $this->suscripcionModel = new Suscripcion();
         $this->reporteModel = new ReporteIncidencia();
@@ -28,13 +35,32 @@ class PaymentController {
             exit;
         }
 
-        $userId = $_SESSION['user_id'];
+        $summary = $this->buildAccountSummary((int)$_SESSION['user_id']);
+        $historial = $summary['historial'];
+        $tieneDeuda = $summary['tieneDeuda'];
+        $suscripcionesMorosas = $summary['suscripcionesMorosas'];
+        $todasLasSuscripciones = $summary['todasLasSuscripciones'];
+        $totalDeuda = $summary['totalDeuda'];
+        $notifRepliesCount = $summary['notifRepliesCount'];
+
+        if ($summary['error'] !== null) {
+            $_SESSION['error'] = $summary['error'];
+        }
+
+        require_once __DIR__ . '/../../../frontend/src/pages/payments.php';
+    }
+
+    /**
+     * Lógica aislada y testeable de index() para construir el estado de cuenta y tarifas.
+     */
+    public function buildAccountSummary(int $userId): array {
         $historial = [];
         $tieneDeuda = false;
         $suscripcionesMorosas = [];
         $todasLasSuscripciones = [];
         $totalDeuda = 0.0;
         $notifRepliesCount = 0;
+        $error = null;
 
         try {
             $notifRepliesCount = $this->reporteModel->getUnreadRepliesCount($userId);
@@ -54,10 +80,18 @@ class PaymentController {
             }
         } catch (Throwable $e) {
             error_log('Error en PaymentController::index: ' . $e->getMessage());
-            $_SESSION['error'] = 'Ocurrió un error interno. Intente nuevamente.';
+            $error = 'Ocurrió un error interno. Intente nuevamente.';
         }
 
-        require_once __DIR__ . '/../../../frontend/src/pages/payments.php';
+        return [
+            'historial' => $historial,
+            'tieneDeuda' => $tieneDeuda,
+            'suscripcionesMorosas' => $suscripcionesMorosas,
+            'todasLasSuscripciones' => $todasLasSuscripciones,
+            'totalDeuda' => $totalDeuda,
+            'notifRepliesCount' => $notifRepliesCount,
+            'error' => $error,
+        ];
     }
 
     /**
@@ -74,48 +108,74 @@ class PaymentController {
 
             $userId = (int)$_SESSION['user_id'];
             $suscripcionId = filter_input(INPUT_POST, 'suscripcion_id', FILTER_VALIDATE_INT);
-            
-            try {
-                if (!$suscripcionId) {
-                    throw new DomainException("ID de suscripción inválido.");
-                }
 
-                // Verificar en SQL que la suscripción exista y pertenezca al usuario autenticado (anti-IDOR)
-                $subData = $this->suscripcionModel->findByIdAndUsuarioId($suscripcionId, $userId);
-                if (!$subData) {
-                    throw new DomainException("Suscripción no encontrada o no autorizada.");
-                }
+            $result = $this->processPaymentRequest($userId, $suscripcionId, $_POST);
 
-                $monto = isset($subData['monto_calculado']) ? (float)$subData['monto_calculado'] : 15.00;
-
-                // Validación estricta de tipos: asegurar que el monto es estrictamente numérico
-                if (!is_numeric($monto) || $monto <= 0) {
-                    throw new DomainException("El monto calculado no es un valor numérico válido.");
-                }
-
-                // Validar método de pago permitido (incluyendo Yappy)
-                $metodoRaw = strtolower(trim($_POST['metodo_pago'] ?? ''));
-                $metodosPermitidos = ['tarjeta', 'yappy', 'ach', 'paypal'];
-                if ($metodoRaw === '' || !in_array($metodoRaw, $metodosPermitidos, true)) {
-                    throw new DomainException("Debe seleccionar un método de pago válido.");
-                }
-
-                $metodo = 'pago_' . $metodoRaw;
-                $this->pagoModel->procesarPago((int)$suscripcionId, $monto, $metodo);
-
-                $_SESSION['success'] = "¡Pago realizado con éxito! Tu cuenta está ahora al día.";
-                header("Location: payments");
-                exit;
-            } catch (DomainException $e) {
-                $_SESSION['error'] = $e->getMessage();
-                header("Location: payments");
-                exit;
-            } catch (Throwable $e) {
-                error_log('Error en PaymentController::pay: ' . $e->getMessage());
-                $_SESSION['error'] = "Ocurrió un error interno. Intente nuevamente.";
-                header("Location: payments");
-                exit;
+            if ($result['success']) {
+                $_SESSION['success'] = $result['message'];
+            } else {
+                $_SESSION['error'] = $result['error'];
             }
+
+            header("Location: payments");
+            exit;
+        }
+    }
+
+    /**
+     * Lógica aislada y testeable de pay().
+     * Preserva exactamente las validaciones, cálculo de monto y manejo de excepciones originales.
+     */
+    public function processPaymentRequest(int $userId, mixed $rawSuscripcionId, array $postData): array {
+        $suscripcionId = is_int($rawSuscripcionId)
+            ? $rawSuscripcionId
+            : filter_var($rawSuscripcionId, FILTER_VALIDATE_INT);
+
+        try {
+            if (!$suscripcionId) {
+                throw new DomainException("ID de suscripción inválido.");
+            }
+
+            // Verificar en SQL que la suscripción exista y pertenezca al usuario autenticado (anti-IDOR)
+            $subData = $this->suscripcionModel->findByIdAndUsuarioId($suscripcionId, $userId);
+            if (!$subData) {
+                throw new DomainException("Suscripción no encontrada o no autorizada.");
+            }
+
+            $monto = isset($subData['monto_calculado']) ? (float)$subData['monto_calculado'] : 15.00;
+
+            // Validación estricta de tipos: asegurar que el monto es estrictamente numérico
+            if (!is_numeric($monto) || $monto <= 0) {
+                throw new DomainException("El monto calculado no es un valor numérico válido.");
+            }
+
+            // Validar método de pago permitido (incluyendo Yappy)
+            $metodoRaw = strtolower(trim($postData['metodo_pago'] ?? ''));
+            $metodosPermitidos = ['tarjeta', 'yappy', 'ach', 'paypal'];
+            if ($metodoRaw === '' || !in_array($metodoRaw, $metodosPermitidos, true)) {
+                throw new DomainException("Debe seleccionar un método de pago válido.");
+            }
+
+            $metodo = 'pago_' . $metodoRaw;
+            $this->pagoModel->procesarPago((int)$suscripcionId, $monto, $metodo);
+
+            return [
+                'success' => true,
+                'message' => '¡Pago realizado con éxito! Tu cuenta está ahora al día.',
+                'monto' => $monto,
+                'metodo' => $metodo,
+            ];
+        } catch (DomainException $e) {
+            return [
+                'success' => false,
+                'error' => $e->getMessage(),
+            ];
+        } catch (Throwable $e) {
+            error_log('Error en PaymentController::pay: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'error' => 'Ocurrió un error interno. Intente nuevamente.',
+            ];
         }
     }
 }

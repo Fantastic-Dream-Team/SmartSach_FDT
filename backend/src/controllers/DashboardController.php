@@ -14,12 +14,23 @@ class DashboardController {
     private $suscripcionModel;
     private $noticiaModel;
     private $reporteModel;
+    private $camionModel;
 
-    public function __construct() {
+    public function __construct(?array $deps = null) {
+        if ($deps !== null) {
+            $this->ubicacionModel = $deps['ubicacionModel'] ?? null;
+            $this->suscripcionModel = $deps['suscripcionModel'] ?? null;
+            $this->noticiaModel = $deps['noticiaModel'] ?? null;
+            $this->reporteModel = $deps['reporteModel'] ?? null;
+            $this->camionModel = $deps['camionModel'] ?? null;
+            return;
+        }
+
         $this->ubicacionModel = new UbicacionServicio();
         $this->suscripcionModel = new Suscripcion();
         $this->noticiaModel = new Noticia();
         $this->reporteModel = new ReporteIncidencia();
+        $this->camionModel = null;
     }
 
     /**
@@ -125,31 +136,47 @@ class DashboardController {
      */
     public function getTruckPosition() {
         header('Content-Type: application/json');
-        
+
+        $response = $this->resolveTruckPosition($_SESSION ?? [], $_GET ?? []);
+
+        if ($response['status'] !== 200) {
+            http_response_code($response['status']);
+        }
+
+        echo json_encode($response['body']);
+    }
+
+    /**
+     * Lógica aislada y testeable de getTruckPosition().
+     * Retorna ['status' => int, 'body' => array] preservando exactamente el comportamiento original.
+     */
+    public function resolveTruckPosition(array $session, array $query): array {
         try {
-            if (!isset($_SESSION['user_id'])) {
-                http_response_code(401);
-                echo json_encode([
-                    'success' => false,
-                    'error' => 'No autorizado. Debe iniciar sesión para consultar el rastreo.'
-                ]);
-                return;
+            if (!isset($session['user_id'])) {
+                return [
+                    'status' => 401,
+                    'body' => [
+                        'success' => false,
+                        'error' => 'No autorizado. Debe iniciar sesión para consultar el rastreo.'
+                    ]
+                ];
             }
 
-            $rutaId = isset($_GET['ruta_id']) ? $_GET['ruta_id'] : null;
+            $rutaId = isset($query['ruta_id']) ? $query['ruta_id'] : null;
             
             // Validar que ruta_id sea un entero numérico válido
             if ($rutaId === null || !filter_var($rutaId, FILTER_VALIDATE_INT)) {
-                http_response_code(400);
-                echo json_encode([
-                    'success' => false,
-                    'error' => 'El parámetro ruta_id es inválido o no numérico.'
-                ]);
-                return;
+                return [
+                    'status' => 400,
+                    'body' => [
+                        'success' => false,
+                        'error' => 'El parámetro ruta_id es inválido o no numérico.'
+                    ]
+                ];
             }
             $rutaId = (int)$rutaId;
 
-            $camionModel = new CamionRastreo();
+            $camionModel = $this->camionModel ?? new CamionRastreo();
             $posicion = $camionModel->findByRutaId($rutaId);
 
             if ($posicion) {
@@ -158,35 +185,45 @@ class DashboardController {
 
                 // Geo-fencing de lectura: Ignorar coordenadas antiguas fuera del rango de David
                 if ($lat < 8.3800 || $lat > 8.4800 || $lon < -82.4800 || $lon > -82.4000) {
-                    echo json_encode([
-                        'success' => false,
-                        'message' => 'El camión se encuentra fuera de la zona operativa actual.'
-                    ]);
-                    return;
+                    return [
+                        'status' => 200,
+                        'body' => [
+                            'success' => false,
+                            'message' => 'El camión se encuentra fuera de la zona operativa actual.'
+                        ]
+                    ];
                 }
 
-                echo json_encode([
-                    'success' => true,
-                    'posicion' => [
-                        'latitud' => $lat,
-                        'longitud' => $lon,
-                        'ultima_actualizacion' => $posicion['ultima_actualizacion']
+                return [
+                    'status' => 200,
+                    'body' => [
+                        'success' => true,
+                        'posicion' => [
+                            'latitud' => $lat,
+                            'longitud' => $lon,
+                            'ultima_actualizacion' => $posicion['ultima_actualizacion']
+                        ]
                     ]
-                ]);
+                ];
             } else {
-                echo json_encode([
-                    'success' => false,
-                    'message' => 'No hay ubicación activa de camión registrada para esta ruta.'
-                ]);
+                return [
+                    'status' => 200,
+                    'body' => [
+                        'success' => false,
+                        'message' => 'No hay ubicación activa de camión registrada para esta ruta.'
+                    ]
+                ];
             }
 
         } catch (Throwable $e) {
             error_log('Error en DashboardController::getTruckPosition: ' . $e->getMessage());
-            http_response_code(500);
-            echo json_encode([
-                'success' => false,
-                'error' => 'Ocurrió un error interno. Intente nuevamente.'
-            ]);
+            return [
+                'status' => 500,
+                'body' => [
+                    'success' => false,
+                    'error' => 'Ocurrió un error interno. Intente nuevamente.'
+                ]
+            ];
         }
     }
 

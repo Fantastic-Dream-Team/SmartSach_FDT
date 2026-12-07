@@ -2,12 +2,13 @@
 namespace App\Models;
 
 use App\Config\Database;
+use PDO;
 
 class Suscripcion {
     private $db;
 
-    public function __construct() {
-        $this->db = Database::getConnection();
+    public function __construct(?PDO $db = null) {
+        $this->db = $db ?? Database::getConnection();
     }
 
     /**
