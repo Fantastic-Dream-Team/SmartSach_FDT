@@ -57,17 +57,17 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
         <section class="w-full md:w-[50%] bg-primary text-on-primary flex flex-col items-center justify-center p-8 relative overflow-visible z-20 min-h-[400px] md:min-h-screen">
             <div class="hidden md:block absolute right-[-100px] top-0 h-full w-[250px] bg-primary rounded-[0_50%_50%_0] z-10"></div>
             <div class="max-w-md w-full flex flex-col items-center text-center relative z-30">
-                <div class="mb-8">
-                    <div class="w-48 h-48 flex items-center justify-center mb-4 mx-auto">
-                        <img alt="smartSACH Logo" class="w-full h-full object-contain" src="<?= $base ?>assets/sachlogo.png"/>
+                <div class="mb-6">
+                    <div class="w-36 h-36 bg-white/10 backdrop-blur-md border border-white/25 rounded-full shadow-xl flex items-center justify-center overflow-hidden mb-4 mx-auto">
+                        <img alt="smartSACH Logo" class="h-32 w-auto max-w-none select-none" src="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>assets/sachlogo.png"/>
                     </div>
-                    <h1 class="text-3xl font-bold tracking-tight">Smartsach</h1>
+                    <h1 class="text-3xl font-extrabold tracking-tight">smartSACH</h1>
                 </div>
-                <h2 class="text-4xl font-bold mb-4">Bienvenidos panameños</h2>
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">Bienvenido a smartSACH</h2>
                 <p class="text-base opacity-90 leading-relaxed mb-8 max-w-sm mx-auto">
-                    Nuestra página web, donde encontrarás información valiosa, como agendas y rutas de recolección en Chiriquí.
+                    Monitoreo en tiempo real, facturación y gestión de recolección en Chiriquí.
                 </p>
-                <a href="<?= $base ?>home" class="border-2 border-white/60 hover:border-white text-white px-8 py-2 rounded-full font-semibold transition-all hover:bg-white/10 active:scale-95">
+                <a href="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>home" class="border-2 border-white/60 hover:border-white text-white px-8 py-2 rounded-full font-semibold transition-all hover:bg-white/10 active:scale-95">
                     Volver al Inicio
                 </a>
             </div>
@@ -76,8 +76,11 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
         <!-- Right Panel (Forms) -->
         <section class="w-full md:w-[50%] flex flex-col items-center justify-center p-8 bg-white relative z-10">
             <div class="w-full max-w-[400px] flex flex-col items-center">
-                <div class="mb-8 w-full flex justify-center">
-                    <img alt="smartSACH Logo" class="h-16 md:h-20 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCEyFjWknnizd612_uBEc-h8DbkWzMAM0nNU1rgJOYVXuoui8h1AApLST-ModXuX7iuTZh4z-5XVtPBQe9I7Wt6o5Dv_stmPWZaofVzM9DRHCx5OUxgzRikurRlzCW_NKLnbDvuZ0uYTfNCfxeEf26UHdMJDauIUtiu591iYMxVdtF9hz-S9rWBxsPBk4dGy2cveq_x-sAj9G8SU213IU2tpjVjBgFQv5WkPXOreBNurEKhRbIlEAbEG5pKNvlZzTnsSWedNQChdts"/>
+                <div class="mb-8 w-full flex items-center justify-center gap-3">
+                    <div class="w-12 h-12 rounded-full bg-primary overflow-hidden flex items-center justify-center shadow-md flex-shrink-0">
+                        <img alt="smartSACH Logo" class="h-11 w-auto max-w-none select-none" src="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>assets/sachlogo.png"/>
+                    </div>
+                    <span class="font-extrabold text-2xl tracking-tight text-primary">smartSACH</span>
                 </div>
 
                 <?php if (isset($_SESSION['error'])): ?>
@@ -107,16 +110,27 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
                 <div class="<?= $showRegister ? 'hidden' : '' ?> w-full text-center" id="login-container">
                     <p class="text-on-surface-variant mb-6">Inicie sesión para acceder a la plataforma</p>
                     <form id="login-form" class="space-y-4">
-                        <div>
-                            <input id="login-email" class="w-full bg-[#9bb2a8]/30 border-none rounded-full py-3.5 px-6 text-on-surface placeholder:text-on-surface/50 focus:ring-2 focus:ring-primary transition-all outline-none text-center" placeholder="Correo electrónico" type="email" required/>
+                        <div class="relative">
+                            <span class="pointer-events-none absolute inset-y-0 left-0 pl-4 flex items-center text-on-surface-variant/70">
+                                <span class="material-symbols-outlined text-[20px]">mail</span>
+                            </span>
+                            <input id="login-email" class="w-full bg-[#9bb2a8]/30 border-none rounded-full py-3.5 pl-12 pr-5 text-left text-on-surface placeholder:text-on-surface/50 focus:ring-2 focus:ring-primary transition-all outline-none" placeholder="Correo electrónico" type="email" required/>
                         </div>
                         <div class="relative">
-                            <input id="login-password" class="w-full bg-[#9bb2a8]/30 border-none rounded-full py-3.5 px-6 pr-12 text-on-surface placeholder:text-on-surface/50 focus:ring-2 focus:ring-primary transition-all outline-none text-center" placeholder="Contraseña" type="password" required/>
+                            <span class="pointer-events-none absolute inset-y-0 left-0 pl-4 flex items-center text-on-surface-variant/70">
+                                <span class="material-symbols-outlined text-[20px]">lock</span>
+                            </span>
+                            <input id="login-password" class="w-full bg-[#9bb2a8]/30 border-none rounded-full py-3.5 pl-12 pr-12 text-left text-on-surface placeholder:text-on-surface/50 focus:ring-2 focus:ring-primary transition-all outline-none" placeholder="Contraseña" type="password" required/>
                             <button type="button" onclick="togglePasswordVisibility('login-password')" class="absolute inset-y-0 right-0 pr-4 flex items-center text-on-surface-variant hover:text-primary focus:outline-none">
                                 <span class="material-symbols-outlined text-[20px]" id="icon-login-password">visibility_off</span>
                             </button>
                         </div>
-                        <button type="submit" id="btn-login" class="w-full bg-[#1e4638] py-3 rounded-full text-white font-semibold hover:bg-primary transition-all shadow-lg active:scale-95 mt-4">
+                        <div class="text-right pr-2">
+                            <button type="button" id="btn-forgot-password" class="text-xs font-semibold text-primary hover:text-secondary hover:underline focus:outline-none transition-colors">
+                                ¿Olvidaste tu contraseña?
+                            </button>
+                        </div>
+                        <button type="submit" id="btn-login" class="w-full bg-[#1e4638] py-3 rounded-full text-white font-semibold hover:bg-primary transition-all shadow-lg active:scale-95 mt-2">
                             Ingresar
                         </button>
                     </form>
@@ -267,6 +281,41 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
                 document.getElementById('php-session-form').submit();
             }
         });
+
+        // Flujo de recuperación de contraseña con Supabase Auth
+        const forgotBtn = document.getElementById('btn-forgot-password');
+        if (forgotBtn) {
+            forgotBtn.addEventListener('click', async () => {
+                const emailInput = document.getElementById('login-email');
+                const email = emailInput.value.trim();
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+                if (!email || !emailRegex.test(email)) {
+                    showMessage('error', 'Ingresa tu correo electrónico en el campo superior para enviarte el enlace de recuperación.');
+                    emailInput.focus();
+                    return;
+                }
+
+                forgotBtn.disabled = true;
+                const originalText = forgotBtn.textContent;
+                forgotBtn.textContent = 'Enviando enlace...';
+
+                try {
+                    const { error } = await supabase.auth.resetPasswordForEmail(email);
+                    if (error) {
+                        showMessage('error', 'No se pudo enviar el correo de recuperación: ' + error.message);
+                    } else {
+                        showMessage('success', '¡Listo! Revisa tu bandeja de entrada en ' + email + ' para restablecer tu contraseña.');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showMessage('error', 'Ocurrió un error al conectar con el servicio de recuperación.');
+                } finally {
+                    forgotBtn.disabled = false;
+                    forgotBtn.textContent = originalText;
+                }
+            });
+        }
 
         // --- Helpers de errores por campo ---
         function showFieldError(fieldId, message) {
