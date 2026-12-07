@@ -14,6 +14,7 @@ if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') {
 session_start();
 
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../helpers/Csrf.php';
 
 // Enrutador inteligente
 $request_uri = $_SERVER['REQUEST_URI'];
@@ -38,29 +39,13 @@ if ($route === '' || $route === '/' || $route === '/index.php') {
 // Despacho de rutas
 switch ($route) {
     // ==========================================
-    // MIGRACIÓN
+    // MIGRACIÓN (BLOQUEADA EN WEB POR SEGURIDAD)
     // ==========================================
     case '/migrate':
-        try {
-            $db = Database::getConnection();
-            $sqlFile = __DIR__ . '/../../../database/database.sql';
-            if (!file_exists($sqlFile)) {
-                throw new Exception("No se encontró el archivo SQL de la base de datos.");
-            }
-            $sql = file_get_contents($sqlFile);
-            $db->exec($sql);
-            echo "<div style='font-family: sans-serif; padding: 40px; text-align: center;'>
-                    <h1 style='color: #2d5a46;'>¡Migración Exitosa!</h1>
-                    <p>Las tablas e índices han sido creados y los datos de prueba han sido insertados correctamente en la base de datos de Railway.</p>
-                    <br><a href='./' style='background: #2d5a46; color: white; padding: 10px 20px; text-decoration: none; border-radius: 20px;'>Ir al Inicio / Iniciar Sesión</a>
-                  </div>";
-        } catch (Exception $e) {
-            echo "<div style='font-family: sans-serif; padding: 40px; text-align: center; color: #ba1a1a;'>
-                    <h1>Error de Migración</h1>
-                    <p>" . htmlspecialchars($e->getMessage()) . "</p>
-                  </div>";
-        }
-        break;
+        http_response_code(403);
+        header('Content-Type: text/plain; charset=UTF-8');
+        echo '403 Forbidden - La ruta de migración está deshabilitada por seguridad.';
+        exit;
 
     // ==========================================
     // PÁGINAS PÚBLICAS

@@ -24,14 +24,15 @@ class Suscripcion {
     }
 
     /**
-     * Da de baja (soft delete) a una suscripción.
+     * Da de baja (soft delete) a una suscripción verificando propiedad del usuario.
      */
     public function cancel($suscripcionId, $usuarioId) {
         $sql = "UPDATE public.suscripciones 
                 SET estado_suscripcion = 'inactiva' 
                 WHERE suscripcion_id = :id AND usuario_id = :uid";
         $stmt = $this->db->prepare($sql);
-        return $stmt->execute(['id' => $suscripcionId, 'uid' => $usuarioId]);
+        $executed = $stmt->execute(['id' => $suscripcionId, 'uid' => $usuarioId]);
+        return $executed && $stmt->rowCount() > 0;
     }
 
     /**
@@ -45,6 +46,24 @@ class Suscripcion {
                 WHERE s.suscripcion_id = :id";
         $stmt = $this->db->prepare($sql);
         $stmt->execute(['id' => $id]);
+        return $stmt->fetch();
+    }
+
+    /**
+     * Obtiene una suscripción verificando estrictamente que pertenezca al usuario (anti-IDOR).
+     */
+    public function findByIdAndUsuarioId($id, $usuarioId) {
+        $sql = "SELECT s.*, u.nombre_referencia, u.descripcion_direccion, r.nombre_ruta 
+                FROM public.suscripciones s
+                LEFT JOIN public.ubicaciones_servicio u ON s.ubicacion_id = u.ubicacion_id
+                LEFT JOIN public.rutas r ON s.ruta_id = r.ruta_id
+                WHERE s.suscripcion_id = :id
+                  AND s.usuario_id = :usuario_id";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([
+            'id' => $id,
+            'usuario_id' => $usuarioId
+        ]);
         return $stmt->fetch();
     }
     /**

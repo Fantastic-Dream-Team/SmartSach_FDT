@@ -95,10 +95,10 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
                 <div id="js-error" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded-full text-center text-sm w-full mb-4"></div>
                 <div id="js-success" class="hidden bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded-full text-center text-sm w-full mb-4"></div>
 
-                <!-- Formulario invisible para enviar sesión PHP -->
+                <!-- Formulario invisible para enviar JWT de Supabase al backend PHP -->
                 <form id="php-session-form" action="<?= $base ?>auth?action=login" method="POST" style="display: none;">
-                    <input type="hidden" name="email" id="php_email">
-                    <input type="hidden" name="auth_id" id="php_auth_id">
+                    <?= Csrf::input() ?>
+                    <input type="hidden" name="access_token" id="php_access_token">
                 </form>
 
                 <!-- Login Container -->
@@ -236,7 +236,7 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
     </script>
     
     <script type="module">
-        import { supabase } from '<?= $base ?>frontend/src/services/supabaseClient.js';
+        import { supabase } from '<?= $base ?>assets/js/supabaseClient.js';
 
         // Asegurar que si el usuario visita esta página, su sesión de Supabase frontend esté limpia
         supabase.auth.signOut();
@@ -255,14 +255,13 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
                 password: password
             });
 
-            if (error) {
-                showMessage('error', error.message);
+            if (error || !data?.session?.access_token) {
+                showMessage('error', error ? error.message : 'No se recibió un token de sesión válido.');
                 btn.disabled = false;
                 btn.textContent = "Ingresar";
             } else {
-                // Notificar al backend PHP
-                document.getElementById('php_email').value = data.user.email;
-                document.getElementById('php_auth_id').value = data.user.id;
+                // Enviar el JWT real de Supabase al backend PHP para verificación server-side
+                document.getElementById('php_access_token').value = data.session.access_token;
                 document.getElementById('php-session-form').submit();
             }
         });
@@ -318,7 +317,6 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
             const telefono     = document.getElementById('reg-telefono').value.trim();
             const direccion    = document.getElementById('reg-direccion').value.trim();
             const email        = document.getElementById('reg-email').value.trim();
-            const rol          = 'Cliente';
             const password     = document.getElementById('reg-password').value;
             const passConfirm  = document.getElementById('reg-password-confirm').value;
 
@@ -391,7 +389,7 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
             btn.disabled = true;
             btn.textContent = 'Registrando...';
 
-            // Registro en Supabase con metadata ampliada (INCLUYE ROL)
+            // Registro en Supabase sin enviar rol desde el cliente (se asigna 'Cliente' en el servidor/BD)
             const { data, error } = await supabase.auth.signUp({
                 email: email,
                 password: password,
@@ -401,8 +399,7 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
                         apellido:  apellido,
                         cedula:    cedula,
                         telefono:  telefono,
-                        direccion: direccion,
-                        rol:       rol // <-- CLAVE: Se envía el rol a los metadatos
+                        direccion: direccion
                     }
                 }
             });

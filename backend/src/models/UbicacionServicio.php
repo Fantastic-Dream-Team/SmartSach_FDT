@@ -41,6 +41,25 @@ class UbicacionServicio {
     }
 
     /**
+     * Obtiene una ubicación verificando estrictamente que pertenezca al usuario (anti-IDOR).
+     */
+    public function findByIdAndUsuarioId($id, $usuarioId) {
+        $sql = "SELECT ubicacion_id, usuario_id, nombre_referencia, 
+                       ST_Y(coordenadas_gps::geometry) AS latitud, 
+                       ST_X(coordenadas_gps::geometry) AS longitud, 
+                       descripcion_direccion, foto_url, fecha_creacion 
+                FROM public.ubicaciones_servicio 
+                WHERE ubicacion_id = :id
+                  AND usuario_id = :usuario_id";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([
+            'id' => $id,
+            'usuario_id' => $usuarioId
+        ]);
+        return $stmt->fetch();
+    }
+
+    /**
      * Crea una nueva ubicación con coordenadas geográficas (PostGIS).
      */
     public function create($usuarioId, $nombreReferencia, $descripcion, $latitud, $longitud, $fotoUrl = null) {

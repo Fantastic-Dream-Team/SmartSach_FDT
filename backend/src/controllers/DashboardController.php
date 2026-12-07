@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../models/UbicacionServicio.php';
 require_once __DIR__ . '/../models/Suscripcion.php';
 require_once __DIR__ . '/../models/Noticia.php';
+require_once __DIR__ . '/../helpers/Csrf.php';
 
 class DashboardController {
     private $ubicacionModel;
@@ -112,6 +113,15 @@ class DashboardController {
         header('Content-Type: application/json');
         
         try {
+            if (!isset($_SESSION['user_id'])) {
+                http_response_code(401);
+                echo json_encode([
+                    'success' => false,
+                    'error' => 'No autorizado. Debe iniciar sesión para consultar el rastreo.'
+                ]);
+                return;
+            }
+
             $rutaId = isset($_GET['ruta_id']) ? $_GET['ruta_id'] : null;
             
             // Validar que ruta_id sea un entero numérico válido
@@ -179,19 +189,39 @@ class DashboardController {
                 echo json_encode(['success' => false, 'error' => 'No autorizado']);
                 return;
             }
+
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                http_response_code(405);
+                echo json_encode(['success' => false, 'error' => 'Método no permitido']);
+                return;
+            }
             
             $input = json_decode(file_get_contents('php://input'), true);
-            $suscripcionId = $input['suscripcion_id'] ?? null;
+            $csrfToken = is_array($input) && isset($input['csrf_token']) ? (string)$input['csrf_token'] : null;
+            Csrf::requireValid(true, null, $csrfToken);
+
+            $suscripcionId = is_array($input) ? ($input['suscripcion_id'] ?? null) : null;
             
             if (!$suscripcionId || !filter_var($suscripcionId, FILTER_VALIDATE_INT)) {
                 http_response_code(400);
                 echo json_encode(['success' => false, 'error' => 'ID de suscripción inválido']);
                 return;
             }
+
+            $userId = (int)$_SESSION['user_id'];
             
-            // Validar si el estado de pago es 'moroso' antes de dar de baja
-            $suscripcion = $this->suscripcionModel->findById((int)$suscripcionId);
-            if ($suscripcion && $suscripcion['estado_pago'] === 'moroso') {
+            // Verificar en SQL que la suscripción pertenezca al usuario autenticado (anti-IDOR)
+            $suscripcion = $this->suscripcionModel->findByIdAndUsuarioId((int)$suscripcionId, $userId);
+            if (!$suscripcion) {
+                http_response_code(404);
+                echo json_encode([
+                    'success' => false,
+                    'error' => 'Suscripción no encontrada o no autorizada.'
+                ]);
+                return;
+            }
+
+            if ($suscripcion['estado_pago'] === 'moroso') {
                 http_response_code(403);
                 echo json_encode([
                     'success' => false, 
@@ -200,7 +230,7 @@ class DashboardController {
                 return;
             }
 
-            $resultado = $this->suscripcionModel->cancel((int)$suscripcionId, $_SESSION['user_id']);
+            $resultado = $this->suscripcionModel->cancel((int)$suscripcionId, $userId);
             
             if ($resultado) {
                 echo json_encode(['success' => true, 'message' => 'Suscripción dada de baja con éxito']);
@@ -209,8 +239,9 @@ class DashboardController {
                 echo json_encode(['success' => false, 'error' => 'Error al dar de baja la suscripción']);
             }
         } catch (Throwable $e) {
+            error_log('Error en DashboardController::cancelSubscription: ' . $e->getMessage());
             http_response_code(500);
-            echo json_encode(['success' => false, 'error' => 'Error interno', 'message' => $e->getMessage()]);
+            echo json_encode(['success' => false, 'error' => 'Error interno del servidor.']);
         }
     }
 }

@@ -3,6 +3,7 @@ require_once __DIR__ . '/../models/Usuario.php';
 require_once __DIR__ . '/../models/UbicacionServicio.php';
 require_once __DIR__ . '/../models/Suscripcion.php';
 require_once __DIR__ . '/../models/Ruta.php'; // <-- AGREGADO
+require_once __DIR__ . '/../helpers/Csrf.php';
 
 class ProfileController {
     private $usuarioModel;
@@ -77,6 +78,8 @@ class ProfileController {
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            Csrf::requireValid(false, 'profile');
+
             $userId = $_SESSION['user_id'];
             $nombre = htmlspecialchars(trim($_POST['nombre'] ?? ''), ENT_QUOTES, 'UTF-8');
             $apellido = htmlspecialchars(trim($_POST['apellido'] ?? ''), ENT_QUOTES, 'UTF-8');
@@ -113,6 +116,8 @@ class ProfileController {
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            Csrf::requireValid(false, 'profile');
+
             $userId = $_SESSION['user_id'];
             $nombreReferencia = htmlspecialchars(trim($_POST['nombre'] ?? ''), ENT_QUOTES, 'UTF-8');
             $descripcion = htmlspecialchars(trim($_POST['descripcion'] ?? ''), ENT_QUOTES, 'UTF-8');

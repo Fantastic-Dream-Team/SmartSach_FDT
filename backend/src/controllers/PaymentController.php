@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../models/Pago.php';
 require_once __DIR__ . '/../models/Suscripcion.php';
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../helpers/Csrf.php';
 
 class PaymentController {
     private $pagoModel;
@@ -61,7 +62,9 @@ class PaymentController {
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $userId = $_SESSION['user_id'];
+            Csrf::requireValid(false, 'payments');
+
+            $userId = (int)$_SESSION['user_id'];
             $suscripcionId = filter_input(INPUT_POST, 'suscripcion_id', FILTER_VALIDATE_INT);
             
             try {
@@ -69,10 +72,10 @@ class PaymentController {
                     throw new Exception("ID de suscripción inválido.");
                 }
 
-                // Obtener detalles de la suscripción para el monto
-                $subData = $this->suscripcionModel->findById($suscripcionId);
+                // Verificar en SQL que la suscripción exista y pertenezca al usuario autenticado (anti-IDOR)
+                $subData = $this->suscripcionModel->findByIdAndUsuarioId($suscripcionId, $userId);
                 if (!$subData) {
-                    throw new Exception("Suscripción no encontrada.");
+                    throw new Exception("Suscripción no encontrada o no autorizada.");
                 }
                 
                 $ref = strtolower($subData['nombre_referencia'] ?? '');

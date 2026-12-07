@@ -113,7 +113,10 @@ if (substr($base, -1) !== '/') {
                             if(confirm('¿Estás seguro de que deseas eliminar esta dirección de tus suscripciones activas?')) {
                                 fetch('<?= $base ?>api/cliente/cancelar_suscripcion', {
                                     method: 'POST',
-                                    headers: {'Content-Type': 'application/json'},
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        'X-CSRF-Token': <?= json_encode(Csrf::token()) ?>
+                                    },
                                     body: JSON.stringify({suscripcion_id: subId})
                                 })
                                 .then(response => response.json())

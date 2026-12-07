@@ -114,6 +114,7 @@ if (substr($base, -1) !== '/') {
 
                 <!-- Botón de Pago -->
                 <form action="<?= $base ?>payments" method="POST" id="simulated-payment-form" onsubmit="return confirmPayment(event)" class="mt-6" style="display: none;">
+                    <?= Csrf::input() ?>
                     <input type="hidden" name="suscripcion_id" id="form_suscripcion_id" value="">
                     <input type="hidden" name="metodo_pago" id="selected-method-val" value="">
                     <button type="submit" id="btn-pagar" class="w-full bg-secondary hover:bg-[#00ab5d] text-white py-3 rounded-full font-bold shadow-md transition-all active:scale-95 flex items-center justify-center gap-2">

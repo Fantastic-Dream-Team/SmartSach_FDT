@@ -30,7 +30,7 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
 <script type="module">
     import {
         supabase
-    } from '../services/supabaseClient.js';
+    } from '<?= $base ?>assets/js/supabaseClient.js';
     window.supabase = supabase;
 </script>
 
@@ -97,6 +97,7 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
 
                 <!-- MODO EDICIÓN (Oculto por defecto) -->
                 <form action="<?= $base ?>profile?action=update" method="POST" id="profile-edit-form" onsubmit="return validateProfileEdit(event)" class="hidden text-left space-y-4">
+                    <?= Csrf::input() ?>
                     <div>
                         <label class="block text-xs font-semibold text-primary mb-1 uppercase">Nombre:</label>
                         <input name="nombre" id="edit-nombre" value="<?= htmlspecialchars($user['nombre'] ?? '') ?>" type="text" required class="w-full bg-surface-container/60 border-none rounded-full py-2.5 px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary outline-none" />
@@ -190,7 +191,10 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
                         if(confirm('¿Estás seguro de que deseas eliminar esta dirección de tus suscripciones activas?')) {
                             fetch('<?= $base ?>api/cliente/cancelar_suscripcion', {
                                 method: 'POST',
-                                headers: {'Content-Type': 'application/json'},
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRF-Token': <?= json_encode(Csrf::token()) ?>
+                                },
                                 body: JSON.stringify({suscripcion_id: subId})
                             })
                             .then(response => response.json())
@@ -218,6 +222,7 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
                 <p class="text-on-surface-variant text-[11px] mb-4">Haga clic en el mapa de Chiriquí para colocar un marcador y registrar las coordenadas de recolección.</p>
 
                 <form action="<?= $base ?>profile?action=add_route" method="POST" class="space-y-4">
+                    <?= Csrf::input() ?>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-semibold text-primary mb-1 uppercase">Nombre de Referencia:</label>
