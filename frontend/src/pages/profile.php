@@ -6,6 +6,7 @@ use App\Helpers\Csrf;
 /** @var array $rutasDisponibles */
 /** @var int $totalReportes */
 
+$loadLeaflet = true;
 require_once __DIR__ . '/../components/header.php';
 
 // Determinar ruta base para enlaces

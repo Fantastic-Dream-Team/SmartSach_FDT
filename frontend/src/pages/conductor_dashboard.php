@@ -1,4 +1,6 @@
 <?php
+$loadLeaflet = true;
+$loadLeafletRouting = true;
 require_once __DIR__ . '/../components/header.php';
 
 // Determinar ruta base para enlaces
@@ -10,10 +12,6 @@ if (substr($base, -1) !== '/') {
 // Variables disponibles desde el controlador:
 // $rutasDisponibles, $selectedRuta, $clientes, $rutaId
 ?>
-
-<!-- Hojas de estilo y scripts de Leaflet Routing Machine para multipunto -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.css" />
-<script src="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.js"></script>
 
 <!-- Leaflet.markercluster para agrupar casas con coordenadas idénticas -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
