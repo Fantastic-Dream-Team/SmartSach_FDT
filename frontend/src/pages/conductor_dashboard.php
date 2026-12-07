@@ -171,16 +171,30 @@ if (substr($base, -1) !== '/') {
                 var estaActivo = <?= $estaActivo ? 'true' : 'false' ?>;
                 var rutaId = <?= $rutaId ?: 0 ?>;
 
+                // Leer parámetros opcionales de enfoque desde la URL (focus_lat, focus_lng, focus_name)
+                var urlParams = new URLSearchParams(window.location.search);
+                var rawFocusLat = urlParams.get('focus_lat');
+                var rawFocusLng = urlParams.get('focus_lng');
+                var focusName = urlParams.get('focus_name') || '';
+                var focusLat = rawFocusLat !== null ? parseFloat(rawFocusLat) : NaN;
+                var focusLng = rawFocusLng !== null ? parseFloat(rawFocusLng) : NaN;
+                var hasFocus = !isNaN(focusLat) && !isNaN(focusLng)
+                    && focusLat >= -90 && focusLat <= 90
+                    && focusLng >= -180 && focusLng <= 180;
+
                 // Centro por defecto (David, Chiriquí)
                 var centerLat = 8.42867;
                 var centerLon = -82.42875;
                 
-                if (clientes.length > 0) {
+                if (hasFocus) {
+                    centerLat = focusLat;
+                    centerLon = focusLng;
+                } else if (clientes.length > 0) {
                     centerLat = parseFloat(clientes[0].latitud) || centerLat;
                     centerLon = parseFloat(clientes[0].longitud) || centerLon;
                 }
 
-                var map = L.map('driver-map').setView([centerLat, centerLon], 14);
+                var map = L.map('driver-map').setView([centerLat, centerLon], hasFocus ? 17 : 14);
 
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     maxZoom: 19,
@@ -228,25 +242,38 @@ if (substr($base, -1) !== '/') {
                     });
                     
                     truckMarker = L.marker([truckLat, truckLon], {icon: truckIcon}).addTo(map)
-                        .bindPopup("<b>🚛 Ubicación del Camión</b>").openPopup();
+                        .bindPopup("<b>🚛 Ubicación del Camión</b>");
+                    if (!hasFocus) {
+                        truckMarker.openPopup();
+                    }
                     
                     waypoints.push(L.latLng(truckLat, truckLon));
                 }
 
                 // Agregar marcadores de clientes
+                var clientMarkers = [];
                 clientes.forEach(function(c) {
                     var lat = parseFloat(c.latitud);
                     var lon = parseFloat(c.longitud);
+                    if (isNaN(lat) || isNaN(lon)) return;
+
                     var isMoroso = (c.estado_financiero === 'moroso');
                     var icon = isMoroso ? redIcon : greenIcon;
+                    var propTitle = c.nombre_referencia ? (htmlspecialchars(c.nombre_referencia) + " — ") : "";
                     
-                    var popupMsg = "<b>" + htmlspecialchars(c.cliente_nombre) + "</b><br>" +
+                    var popupMsg = "<b>" + propTitle + htmlspecialchars(c.cliente_nombre) + "</b><br>" +
                                    "Dirección: " + htmlspecialchars(c.descripcion_direccion || c.direccion || 'N/A') + "<br>" +
                                    "Estado: <span class='font-bold " + (isMoroso ? "text-red-600" : "text-green-600") + "'>" + 
                                    (isMoroso ? "🔴 Moroso" : "🟢 Al Día") + "</span>";
                     
                     var marker = L.marker([lat, lon], {icon: icon}).bindPopup(popupMsg);
                     markers.addLayer(marker);
+                    clientMarkers.push({
+                        marker: marker,
+                        lat: lat,
+                        lon: lon,
+                        name: String(c.nombre_referencia || c.cliente_nombre || '')
+                    });
                     
                     if (estaActivo) {
                         waypoints.push(L.latLng(lat, lon));
@@ -254,6 +281,33 @@ if (substr($base, -1) !== '/') {
                 });
                 
                 map.addLayer(markers);
+
+                // Si se solicitó enfocar una parada específica desde la lista de Clientes
+                if (hasFocus) {
+                    var matchedItem = null;
+                    for (var i = 0; i < clientMarkers.length; i++) {
+                        var item = clientMarkers[i];
+                        var nearCoords = Math.abs(item.lat - focusLat) < 0.0001 && Math.abs(item.lon - focusLng) < 0.0001;
+                        if (nearCoords) {
+                            matchedItem = item;
+                            if (focusName && item.name.toLowerCase() === focusName.toLowerCase()) {
+                                break;
+                            }
+                        }
+                    }
+
+                    map.setView([focusLat, focusLng], 17);
+                    if (matchedItem) {
+                        markers.zoomToShowLayer(matchedItem.marker, function() {
+                            matchedItem.marker.openPopup();
+                        });
+                    } else {
+                        L.popup()
+                            .setLatLng([focusLat, focusLng])
+                            .setContent("<b>" + htmlspecialchars(focusName || "Parada seleccionada") + "</b>")
+                            .openOn(map);
+                    }
+                }
 
                 // Si está activo y hay clientes, trazar ruta optimizada
                 if (estaActivo && waypoints.length > 1) {

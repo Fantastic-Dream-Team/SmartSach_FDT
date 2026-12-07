@@ -131,6 +131,11 @@ switch ($route) {
         $controller->dashboard();
         break;
 
+    case '/conductor/clientes':
+        $controller = new ConductorController();
+        $controller->clientes();
+        break;
+
     // ==========================================
     // PERFIL DEL CONDUCTOR
     // ==========================================
