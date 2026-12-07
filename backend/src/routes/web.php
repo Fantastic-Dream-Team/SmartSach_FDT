@@ -136,6 +136,16 @@ switch ($route) {
         $controller->clientes();
         break;
 
+    case '/conductor/avisos':
+        $controller = new ConductorController();
+        $controller->avisos();
+        break;
+
+    case '/conductor/notificaciones/leida':
+        $controller = new ConductorController();
+        $controller->marcarNotificacionLeida();
+        break;
+
     // ==========================================
     // PERFIL DEL CONDUCTOR
     // ==========================================

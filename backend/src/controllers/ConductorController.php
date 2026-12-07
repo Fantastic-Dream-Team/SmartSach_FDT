@@ -2,7 +2,11 @@
 namespace App\Controllers;
 
 use App\Config\Database;
+use App\Helpers\Csrf;
 use App\Models\CamionRastreo;
+use App\Models\HistorialRecorrido;
+use App\Models\Noticia;
+use App\Models\Notificacion;
 use App\Models\Ruta;
 use App\Models\UbicacionServicio;
 use App\Models\Usuario;
@@ -14,6 +18,9 @@ class ConductorController {
     private $rutaModel;
     private $ubicacionModel;
     private $camionModel;
+    private $historialModel;
+    private $noticiaModel;
+    private $notificacionModel;
 
     public function __construct() {
         // Verificar autenticación y rol
@@ -34,6 +41,9 @@ class ConductorController {
         $this->rutaModel = new Ruta();
         $this->ubicacionModel = new UbicacionServicio();
         $this->camionModel = new CamionRastreo();
+        $this->historialModel = new HistorialRecorrido();
+        $this->noticiaModel = new Noticia();
+        $this->notificacionModel = new Notificacion();
     }
 
     /**
@@ -89,10 +99,20 @@ class ConductorController {
                 
                 if ($action === 'start' && $rutaId) {
                     $this->rutaModel->updateEstado($rutaId, 'activa');
-                    $_SESSION['success'] = "¡Ruta iniciada! La recolección ha comenzado.";
+                    try {
+                        $this->historialModel->iniciarTurno((int)$rutaId, (int)$conductorId);
+                    } catch (Throwable $histErr) {
+                        error_log('Error al registrar inicio de turno en historial_recorridos: ' . $histErr->getMessage());
+                    }
+                    $_SESSION['success'] = "¡Ruta iniciada! La recolección ha comenzado y se registró en su bitácora.";
                 } elseif ($action === 'finish' && $rutaId) {
                     $this->rutaModel->updateEstado($rutaId, 'inactiva');
-                    $_SESSION['success'] = "Servicio de recolección finalizado.";
+                    try {
+                        $this->historialModel->finalizarTurno((int)$rutaId, (int)$conductorId);
+                    } catch (Throwable $histErr) {
+                        error_log('Error al registrar fin de turno en historial_recorridos: ' . $histErr->getMessage());
+                    }
+                    $_SESSION['success'] = "Servicio de recolección finalizado y guardado en su bitácora.";
                 }
                 // Redirección absoluta segura para evitar ERR_TOO_MANY_REDIRECTS
                 header("Location: " . $this->getBasePath() . "conductor/dashboard?ruta_id=" . (int)$rutaId);
@@ -154,6 +174,76 @@ class ConductorController {
         }
 
         require_once __DIR__ . '/../../../frontend/src/pages/conductor_clientes.php';
+    }
+
+    /**
+     * Muestra la sección de Avisos, Comunicados y Bitácora de Turnos del conductor.
+     */
+    public function avisos() {
+        $conductorId = (int)$_SESSION['user_id'];
+        $notificaciones = [];
+        $noLeidasCount = 0;
+        $noticias = [];
+        $historialTurnos = [];
+        $turnosMes = 0;
+        $turnoActivo = null;
+        $ultimoTurno = null;
+
+        try {
+            $notificaciones = $this->notificacionModel->findByUsuarioId($conductorId) ?: [];
+            foreach ($notificaciones as $n) {
+                if (empty($n['leido'])) {
+                    $noLeidasCount++;
+                }
+            }
+
+            $todasNoticias = $this->noticiaModel->getAllNoticias();
+            $noticias = is_array($todasNoticias) ? array_slice($todasNoticias, 0, 6) : [];
+
+            $historialTurnos = $this->historialModel->findByConductorId($conductorId, 50);
+            $turnosMes = $this->historialModel->countCompletedThisMonth($conductorId);
+            $turnoActivo = $this->historialModel->findActiveByConductorId($conductorId);
+            $ultimoTurno = !empty($historialTurnos) ? $historialTurnos[0] : null;
+        } catch (Throwable $e) {
+            error_log('Error en ConductorController::avisos: ' . $e->getMessage());
+            $_SESSION['error'] = 'Ocurrió un error interno al cargar los avisos y la bitácora. Intente nuevamente.';
+        }
+
+        require_once __DIR__ . '/../../../frontend/src/pages/conductor_avisos.php';
+    }
+
+    /**
+     * Endpoint POST protegido por CSRF para marcar una notificación del conductor como leída.
+     */
+    public function marcarNotificacionLeida() {
+        $redirectUrl = $this->getBasePath() . 'conductor/avisos';
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . $redirectUrl);
+            exit;
+        }
+
+        Csrf::requireValid(false, $redirectUrl);
+
+        try {
+            $notificacionId = filter_input(INPUT_POST, 'notificacion_id', FILTER_VALIDATE_INT);
+            if (!$notificacionId) {
+                $_SESSION['error'] = 'Identificador de notificación inválido.';
+            } else {
+                $updated = $this->notificacionModel->markAsReadForUsuario((int)$notificacionId, (int)$_SESSION['user_id']);
+                if ($updated) {
+                    $_SESSION['success'] = 'Notificación marcada como leída.';
+                } else {
+                    $_SESSION['error'] = 'No se encontró la notificación indicada.';
+                }
+            }
+        } catch (Throwable $e) {
+            error_log('Error en ConductorController::marcarNotificacionLeida: ' . $e->getMessage());
+            $_SESSION['error'] = 'Ocurrió un error interno. Intente nuevamente.';
+        }
+
+        header('Location: ' . $redirectUrl);
+        exit;
     }
 
     /**

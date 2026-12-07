@@ -14,6 +14,7 @@ DROP FUNCTION IF EXISTS public.fn_alerta_proximidad_sach();
 DROP FUNCTION IF EXISTS public.fn_activar_usuario_por_suscripcion();
 DROP FUNCTION IF EXISTS public.fn_activar_suscripcion_inicial();
 
+DROP TABLE IF EXISTS public.historial_recorridos CASCADE;
 DROP TABLE IF EXISTS public.noticias CASCADE;
 DROP TABLE IF EXISTS public.reportes_incidencias CASCADE;
 DROP TABLE IF EXISTS public.notificaciones CASCADE;
@@ -161,6 +162,24 @@ CREATE TABLE public.noticias (
     CONSTRAINT fk_noticias_ruta FOREIGN KEY (ruta_id) REFERENCES public.rutas(ruta_id) ON DELETE SET NULL
 );
 
+-- Tabla de Bitácora / Historial de Recorridos de Conductores
+CREATE TABLE public.historial_recorridos (
+    recorrido_id integer GENERATED ALWAYS AS IDENTITY NOT NULL,
+    ruta_id integer NOT NULL,
+    conductor_id integer NOT NULL,
+    fecha_inicio timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fecha_fin timestamp with time zone DEFAULT NULL,
+    estado character varying NOT NULL DEFAULT 'en_curso'::character varying
+        CHECK (estado::text = ANY (ARRAY['en_curso'::character varying, 'finalizado'::character varying, 'cancelado'::character varying]::text[])),
+    observaciones text DEFAULT NULL,
+    CONSTRAINT historial_recorridos_pkey PRIMARY KEY (recorrido_id),
+    CONSTRAINT historial_recorridos_ruta_id_fkey FOREIGN KEY (ruta_id) REFERENCES public.rutas(ruta_id) ON DELETE CASCADE,
+    CONSTRAINT historial_recorridos_conductor_id_fkey FOREIGN KEY (conductor_id) REFERENCES public.usuarios(usuario_id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_historial_recorridos_conductor_fecha
+    ON public.historial_recorridos (conductor_id, fecha_inicio DESC);
+
 -- =============================================================================
 -- 4. FUNCIONES DE AUTOMATIZACIÓN (TRIGGERS)
 -- =============================================================================
@@ -301,16 +320,18 @@ ALTER TABLE public.camiones_rastreo      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notificaciones        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reportes_incidencias  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.noticias              ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.historial_recorridos  ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "usuarios_select_own"      ON public.usuarios;
-DROP POLICY IF EXISTS "rutas_select_auth"        ON public.rutas;
-DROP POLICY IF EXISTS "ubicaciones_select_own"   ON public.ubicaciones_servicio;
-DROP POLICY IF EXISTS "suscripciones_select_own" ON public.suscripciones;
-DROP POLICY IF EXISTS "pagos_select_own"         ON public.pagos;
-DROP POLICY IF EXISTS "camiones_select_own_ruta" ON public.camiones_rastreo;
-DROP POLICY IF EXISTS "notificaciones_select_own" ON public.notificaciones;
-DROP POLICY IF EXISTS "reportes_select_own"      ON public.reportes_incidencias;
-DROP POLICY IF EXISTS "noticias_select_auth"     ON public.noticias;
+DROP POLICY IF EXISTS "usuarios_select_own"             ON public.usuarios;
+DROP POLICY IF EXISTS "rutas_select_auth"               ON public.rutas;
+DROP POLICY IF EXISTS "ubicaciones_select_own"          ON public.ubicaciones_servicio;
+DROP POLICY IF EXISTS "suscripciones_select_own"        ON public.suscripciones;
+DROP POLICY IF EXISTS "pagos_select_own"                ON public.pagos;
+DROP POLICY IF EXISTS "camiones_select_own_ruta"        ON public.camiones_rastreo;
+DROP POLICY IF EXISTS "notificaciones_select_own"       ON public.notificaciones;
+DROP POLICY IF EXISTS "reportes_select_own"             ON public.reportes_incidencias;
+DROP POLICY IF EXISTS "noticias_select_auth"            ON public.noticias;
+DROP POLICY IF EXISTS "historial_recorridos_select_own" ON public.historial_recorridos;
 
 CREATE POLICY "usuarios_select_own" ON public.usuarios FOR SELECT TO authenticated USING (auth_id = auth.uid());
 CREATE POLICY "rutas_select_auth" ON public.rutas FOR SELECT TO authenticated USING (true);
@@ -321,3 +342,4 @@ CREATE POLICY "pagos_select_own" ON public.pagos FOR SELECT TO authenticated USI
 CREATE POLICY "camiones_select_own_ruta" ON public.camiones_rastreo FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.suscripciones s WHERE s.ruta_id = camiones_rastreo.ruta_id AND s.usuario_id = public.fn_current_usuario_id() AND (s.estado_suscripcion = 'activa' OR s.estado_suscripcion IS NULL)));
 CREATE POLICY "notificaciones_select_own" ON public.notificaciones FOR SELECT TO authenticated USING (usuario_id = public.fn_current_usuario_id());
 CREATE POLICY "reportes_select_own" ON public.reportes_incidencias FOR SELECT TO authenticated USING (usuario_id = public.fn_current_usuario_id());
+CREATE POLICY "historial_recorridos_select_own" ON public.historial_recorridos FOR SELECT TO authenticated USING (conductor_id = public.fn_current_usuario_id());
