@@ -9,17 +9,43 @@ class ReporteIncidencia {
     }
 
     /**
-     * Obtiene todos los reportes de incidencias.
+     * Obtiene todos los reportes de incidencias con datos de usuario, ubicación y ruta asociada.
      */
     public function getAllReportes() {
-        $sql = "SELECT r.*, u.nombre, u.apellido, us.nombre_referencia 
+        $sql = "SELECT r.*, 
+                       u.nombre, u.apellido, u.correo_electronico, u.telefono,
+                       us.nombre_referencia, us.descripcion_direccion,
+                       rt.nombre_ruta
                 FROM public.reportes_incidencias r
                 JOIN public.usuarios u ON r.usuario_id = u.usuario_id
                 JOIN public.ubicaciones_servicio us ON r.ubicacion_id = us.ubicacion_id
+                LEFT JOIN LATERAL (
+                    SELECT s.ruta_id
+                    FROM public.suscripciones s
+                    WHERE s.ubicacion_id = r.ubicacion_id
+                      AND (s.estado_suscripcion = 'activa' OR s.estado_suscripcion IS NULL)
+                    ORDER BY s.suscripcion_id DESC
+                    LIMIT 1
+                ) sub ON TRUE
+                LEFT JOIN public.rutas rt ON sub.ruta_id = rt.ruta_id
                 ORDER BY r.fecha_reporte DESC";
         $stmt = $this->db->prepare($sql);
         $stmt->execute();
-        return $stmt->fetchAll();
+        return $stmt->fetchAll() ?: [];
+    }
+
+    /**
+     * Obtiene un reporte por su ID primario.
+     */
+    public function findById($reporteId) {
+        $sql = "SELECT r.*, u.nombre, u.apellido, us.nombre_referencia
+                FROM public.reportes_incidencias r
+                JOIN public.usuarios u ON r.usuario_id = u.usuario_id
+                JOIN public.ubicaciones_servicio us ON r.ubicacion_id = us.ubicacion_id
+                WHERE r.reporte_id = :id";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute(['id' => $reporteId]);
+        return $stmt->fetch();
     }
 
     /**

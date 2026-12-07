@@ -3,12 +3,21 @@
  * Enrutador Central de Smartsach.
  */
 
-// Configuración de cookies de sesión seguras
-ini_set('session.cookie_httponly', 1);
-ini_set('session.use_only_cookies', 1);
-if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') {
-    ini_set('session.cookie_secure', 1);
-}
+// Configuración segura de cookies de sesión considerando el proxy inverso de Railway
+$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+
+ini_set('session.use_only_cookies', '1');
+ini_set('session.use_strict_mode', '1');
+
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path'     => '/',
+    'domain'   => '',
+    'secure'   => $isHttps,
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
 
 // Iniciar sesión
 session_start();
@@ -208,12 +217,7 @@ switch ($route) {
             require_once __DIR__ . '/../controllers/SupportController.php';
             $controller = new SupportController();
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-                $action = $_GET['action'] ?? '';
-                if ($action === 'comment') {
-                    $controller->addComment();
-                } else {
-                    $controller->submitReport();
-                }
+                $controller->submitReport();
             } else {
                 $controller->index();
             }
@@ -226,13 +230,20 @@ switch ($route) {
     case '/notifications':
         header('Content-Type: application/json');
         if (!isset($_SESSION['user_id']) || $_SESSION['user_rol'] !== 'cliente') {
+            http_response_code(401);
             echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
             exit;
         }
-        require_once __DIR__ . '/../models/Reporte.php';
-        $reporteModel = new Reporte();
-        $unread = $reporteModel->getUnreadRepliesCount($_SESSION['user_id']);
-        echo json_encode(['status' => 'success', 'unread_count' => $unread]);
+        try {
+            require_once __DIR__ . '/../models/Reporte.php';
+            $reporteModel = new Reporte();
+            $unread = $reporteModel->getUnreadRepliesCount($_SESSION['user_id']);
+            echo json_encode(['status' => 'success', 'unread_count' => $unread]);
+        } catch (Throwable $e) {
+            error_log('Error en /notifications: ' . $e->getMessage());
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'message' => 'Ocurrió un error interno. Intente nuevamente.']);
+        }
         exit;
 
     // ==========================================

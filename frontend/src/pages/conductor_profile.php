@@ -24,8 +24,8 @@ if (substr($base, -1) !== '/') {
 
             <div>
                 <span class="bg-blue-100 text-blue-800 text-[10px] font-bold uppercase px-3 py-1 rounded-full">Personal Operativo</span>
-                <h3 class="text-2xl font-black text-on-surface mt-3"><?= htmlspecialchars($user['nombre']) ?></h3>
-                <p class="text-xs text-on-surface-variant"><?= htmlspecialchars($user['email']) ?></p>
+                <h3 class="text-2xl font-black text-on-surface mt-3"><?= htmlspecialchars($user['nombre'] ?? '') ?></h3>
+                <p class="text-xs text-on-surface-variant"><?= htmlspecialchars($user['correo_electronico'] ?? 'N/A') ?></p>
             </div>
 
             <form class="space-y-4 text-left mt-6" onsubmit="return false;">
@@ -43,7 +43,7 @@ if (substr($base, -1) !== '/') {
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Correo Electrónico</label>
-                    <input type="email" value="<?= htmlspecialchars($user['email'] ?? $user['correo_electronico'] ?? 'N/A') ?>" readonly disabled class="w-full bg-surface-container/40 border-none rounded-lg py-2.5 px-4 text-sm text-on-surface cursor-not-allowed outline-none" />
+                    <input type="email" value="<?= htmlspecialchars($user['correo_electronico'] ?? 'N/A') ?>" readonly disabled class="w-full bg-surface-container/40 border-none rounded-lg py-2.5 px-4 text-sm text-on-surface cursor-not-allowed outline-none" />
                 </div>
             </form>
             

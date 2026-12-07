@@ -94,18 +94,11 @@ class PaymentController {
                     throw new Exception("El monto recibido no es estrictamente numérico.");
                 }
 
-                // Llamar al procedimiento almacenado para procesar el pago
-                $db = Database::getConnection();
+                // Procesar pago vía sp_procesar_pago_sach (con fallback atómico en transacción PDO)
                 $metodoStr = htmlspecialchars(trim($_POST['metodo_pago'] ?? ''), ENT_QUOTES, 'UTF-8');
                 $metodo = $metodoStr ? 'simulacion_' . strtolower($metodoStr) : 'simulacion_web';
                 
-                $sql = "CALL public.sp_procesar_pago_sach(:suscripcion_id, :monto, :metodo)";
-                $stmt = $db->prepare($sql);
-                $stmt->execute([
-                    'suscripcion_id' => $suscripcionId,
-                    'monto' => $monto,
-                    'metodo' => $metodo
-                ]);
+                $this->pagoModel->procesarPago((int)$suscripcionId, (float)$monto, $metodo);
 
                 $_SESSION['success'] = "¡Pago realizado con éxito! Tu cuenta está ahora al día.";
                 header("Location: payments");

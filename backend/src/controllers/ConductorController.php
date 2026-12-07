@@ -12,14 +12,46 @@ class ConductorController {
 
     public function __construct() {
         // Verificar autenticación y rol
-        if (!isset($_SESSION['user_id']) || $_SESSION['user_rol'] !== 'conductor') {
-            header("Location: auth");
+        if (!isset($_SESSION['user_id']) || ($_SESSION['user_rol'] ?? '') !== 'conductor') {
+            if ($this->isApiRequest()) {
+                http_response_code(401);
+                header('Content-Type: application/json');
+                echo json_encode([
+                    'success' => false,
+                    'error' => 'No autorizado. Se requiere sesión activa de conductor.'
+                ]);
+                exit;
+            }
+            header("Location: " . $this->getBasePath() . "auth");
             exit;
         }
         $this->usuarioModel = new Usuario();
         $this->rutaModel = new Ruta();
         $this->ubicacionModel = new UbicacionServicio();
         $this->camionModel = new CamionRastreo();
+    }
+
+    /**
+     * Determina la ruta base absoluta desde la raíz del servidor (ej. '/' o '/SmartSach_FDT/public/').
+     */
+    private function getBasePath(): string {
+        $base = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
+        return rtrim($base, '/') . '/';
+    }
+
+    /**
+     * Detecta si la petición actual corresponde a un endpoint API o llamada AJAX/JSON.
+     */
+    private function isApiRequest(): bool {
+        $uri = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '';
+        $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
+        $xhr = strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '');
+        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+
+        return str_contains($uri, '/api/')
+            || str_contains($accept, 'application/json')
+            || str_contains($contentType, 'application/json')
+            || $xhr === 'xmlhttprequest';
     }
 
     /**
@@ -57,8 +89,8 @@ class ConductorController {
                     $this->rutaModel->updateEstado($rutaId, 'inactiva');
                     $_SESSION['success'] = "Servicio de recolección finalizado.";
                 }
-                // Usar ruta relativa para evitar ERR_TOO_MANY_REDIRECTS
-                header("Location: ?ruta_id=" . $rutaId);
+                // Redirección absoluta segura para evitar ERR_TOO_MANY_REDIRECTS
+                header("Location: " . $this->getBasePath() . "conductor/dashboard?ruta_id=" . (int)$rutaId);
                 exit;
             }
 
@@ -66,9 +98,14 @@ class ConductorController {
             require_once __DIR__ . '/../../../frontend/src/pages/conductor_dashboard.php';
             
         } catch (Exception $e) {
-            $_SESSION['error'] = "Error al cargar el dashboard: " . $e->getMessage();
-            header("Location: dashboard");
-            exit;
+            error_log('Error en ConductorController::dashboard: ' . $e->getMessage());
+            $_SESSION['error'] = "Error al cargar el dashboard del conductor. Intente nuevamente.";
+            // Renderizar estado seguro en lugar de redirigir a sí mismo (evita ERR_TOO_MANY_REDIRECTS)
+            $rutasDisponibles = [];
+            $clientes = [];
+            $selectedRuta = null;
+            $rutaId = null;
+            require_once __DIR__ . '/../../../frontend/src/pages/conductor_dashboard.php';
         }
     }
 
@@ -102,8 +139,9 @@ class ConductorController {
             $user = $this->usuarioModel->findById($_SESSION['user_id']);
             require_once __DIR__ . '/../../../frontend/src/pages/conductor_profile.php';
         } catch (Exception $e) {
-            $_SESSION['error'] = "Error al cargar el perfil: " . $e->getMessage();
-            header("Location: dashboard");
+            error_log('Error en ConductorController::profile: ' . $e->getMessage());
+            $_SESSION['error'] = "Error al cargar el perfil del conductor.";
+            header("Location: " . $this->getBasePath() . "conductor/dashboard");
             exit;
         }
     }

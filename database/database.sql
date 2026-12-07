@@ -23,7 +23,6 @@ DROP TABLE IF EXISTS public.suscripciones CASCADE;
 DROP TABLE IF EXISTS public.rutas CASCADE;
 DROP TABLE IF EXISTS public.ubicaciones_servicio CASCADE;
 DROP TABLE IF EXISTS public.usuarios CASCADE;
-DROP TABLE IF EXISTS public.spatial_ref_sys CASCADE;
 
 -- =============================================================================
 -- 1. TABLAS PRINCIPALES (ENTIDADES FUERTES)
@@ -139,7 +138,7 @@ CREATE TABLE public.reportes_incidencias (
     usuario_id integer NOT NULL,
     ubicacion_id integer NOT NULL,
     tipo_incidencia character varying NOT NULL 
-        CHECK (tipo_incidencia::text = ANY (ARRAY['no_paso_camion'::character varying, 'mala_atencion'::character varying, 'desperficio_en_via'::character varying, 'otro'::character varying]::text[])),
+        CHECK (tipo_incidencia::text = ANY (ARRAY['no_paso_camion'::character varying, 'mala_atencion'::character varying, 'desperdicio_en_via'::character varying, 'otro'::character varying]::text[])),
     descripcion text,
     estado_reporte character varying DEFAULT 'abierto'::character varying 
         CHECK (estado_reporte::text = ANY (ARRAY['abierto'::character varying, 'en_proceso'::character varying, 'resuelto'::character varying, 'cerrado'::character varying]::text[])),
@@ -237,3 +236,88 @@ CREATE TRIGGER tr_actualizar_rastreo_camion
     BEFORE UPDATE ON public.camiones_rastreo
     FOR EACH ROW
     EXECUTE FUNCTION public.fn_alerta_proximidad_sach();
+
+-- =============================================================================
+-- 6. PROCEDIMIENTOS ALMACENADOS
+-- =============================================================================
+
+-- Procesa un pago de suscripción de forma atómica: registra el pago y actualiza la suscripción
+CREATE OR REPLACE PROCEDURE public.sp_procesar_pago_sach(
+    p_suscripcion_id integer,
+    p_monto numeric,
+    p_metodo character varying
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    IF p_monto IS NULL OR p_monto <= 0 THEN
+        RAISE EXCEPTION 'El monto del pago debe ser mayor que cero.';
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM public.suscripciones WHERE suscripcion_id = p_suscripcion_id) THEN
+        RAISE EXCEPTION 'Suscripción % no encontrada.', p_suscripcion_id;
+    END IF;
+
+    INSERT INTO public.pagos (suscripcion_id, monto, metodo_pago)
+    VALUES (p_suscripcion_id, p_monto, COALESCE(p_metodo, 'simulacion_web'));
+
+    UPDATE public.suscripciones
+    SET estado_pago = 'al_dia',
+        proximo_vencimiento = (GREATEST(COALESCE(proximo_vencimiento, CURRENT_DATE), CURRENT_DATE) + INTERVAL '30 days')::date
+    WHERE suscripcion_id = p_suscripcion_id;
+END;
+$$;
+
+-- =============================================================================
+-- 7. ACTIVACIÓN SEGURA DE RLS EN SUPABASE (SmartSACH)
+-- No rompe el backend PHP (PDO con rol postgres/propietario omite RLS).
+-- Bloquea accesos directos no autorizados vía PostgREST (anon / authenticated).
+-- =============================================================================
+
+CREATE OR REPLACE FUNCTION public.fn_current_usuario_id()
+RETURNS integer
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT usuario_id
+    FROM public.usuarios
+    WHERE auth_id = auth.uid()
+    LIMIT 1;
+$$;
+
+REVOKE ALL ON FUNCTION public.fn_current_usuario_id() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.fn_current_usuario_id() TO authenticated;
+
+ALTER TABLE public.usuarios              ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.rutas                 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ubicaciones_servicio  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.suscripciones         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pagos                 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.camiones_rastreo      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notificaciones        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.reportes_incidencias  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.noticias              ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "usuarios_select_own"      ON public.usuarios;
+DROP POLICY IF EXISTS "rutas_select_auth"        ON public.rutas;
+DROP POLICY IF EXISTS "ubicaciones_select_own"   ON public.ubicaciones_servicio;
+DROP POLICY IF EXISTS "suscripciones_select_own" ON public.suscripciones;
+DROP POLICY IF EXISTS "pagos_select_own"         ON public.pagos;
+DROP POLICY IF EXISTS "camiones_select_own_ruta" ON public.camiones_rastreo;
+DROP POLICY IF EXISTS "notificaciones_select_own" ON public.notificaciones;
+DROP POLICY IF EXISTS "reportes_select_own"      ON public.reportes_incidencias;
+DROP POLICY IF EXISTS "noticias_select_auth"     ON public.noticias;
+
+CREATE POLICY "usuarios_select_own" ON public.usuarios FOR SELECT TO authenticated USING (auth_id = auth.uid());
+CREATE POLICY "rutas_select_auth" ON public.rutas FOR SELECT TO authenticated USING (true);
+CREATE POLICY "noticias_select_auth" ON public.noticias FOR SELECT TO authenticated USING (true);
+CREATE POLICY "ubicaciones_select_own" ON public.ubicaciones_servicio FOR SELECT TO authenticated USING (usuario_id = public.fn_current_usuario_id());
+CREATE POLICY "suscripciones_select_own" ON public.suscripciones FOR SELECT TO authenticated USING (usuario_id = public.fn_current_usuario_id());
+CREATE POLICY "pagos_select_own" ON public.pagos FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.suscripciones s WHERE s.suscripcion_id = pagos.suscripcion_id AND s.usuario_id = public.fn_current_usuario_id()));
+CREATE POLICY "camiones_select_own_ruta" ON public.camiones_rastreo FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.suscripciones s WHERE s.ruta_id = camiones_rastreo.ruta_id AND s.usuario_id = public.fn_current_usuario_id() AND (s.estado_suscripcion = 'activa' OR s.estado_suscripcion IS NULL)));
+CREATE POLICY "notificaciones_select_own" ON public.notificaciones FOR SELECT TO authenticated USING (usuario_id = public.fn_current_usuario_id());
+CREATE POLICY "reportes_select_own" ON public.reportes_incidencias FOR SELECT TO authenticated USING (usuario_id = public.fn_current_usuario_id());

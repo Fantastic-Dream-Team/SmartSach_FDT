@@ -83,4 +83,16 @@ class Suscripcion {
         $result = $stmt->fetch();
         return $result ? $result['suscripcion_id'] : false;
     }
+
+    /**
+     * Actualiza la ruta asignada a una suscripción existente.
+     */
+    public function updateRuta($suscripcionId, $rutaId) {
+        $sql = "UPDATE public.suscripciones SET ruta_id = :ruta_id WHERE suscripcion_id = :id";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([
+            'ruta_id' => $rutaId,
+            'id' => $suscripcionId
+        ]);
+    }
 }

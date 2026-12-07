@@ -34,4 +34,18 @@ class CamionRastreo {
             'camion_id' => $camionId
         ]);
     }
+
+    /**
+     * Obtiene todos los camiones registrados junto con la información de su ruta asignada.
+     */
+    public function getAllWithRuta() {
+        $sql = "SELECT c.camion_id, c.ruta_id, c.placa_vehiculo, c.latitud, c.longitud, c.ultima_actualizacion,
+                       r.nombre_ruta, r.estado_ruta
+                FROM public.camiones_rastreo c
+                JOIN public.rutas r ON c.ruta_id = r.ruta_id
+                ORDER BY c.camion_id ASC";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute();
+        return $stmt->fetchAll() ?: [];
+    }
 }
