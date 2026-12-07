@@ -143,6 +143,17 @@ class ConductorController {
     public function profile() {
         try {
             $user = $this->usuarioModel->findById($_SESSION['user_id']);
+            $rutasDisponibles = $this->rutaModel->findAll();
+            $rutaAsignada = null;
+            foreach ($rutasDisponibles as $rt) {
+                if (($rt['estado_ruta'] ?? '') === 'activa') {
+                    $rutaAsignada = $rt;
+                    break;
+                }
+            }
+            if (!$rutaAsignada && !empty($rutasDisponibles)) {
+                $rutaAsignada = $rutasDisponibles[0];
+            }
             require_once __DIR__ . '/../../../frontend/src/pages/conductor_profile.php';
         } catch (Exception $e) {
             error_log('Error en ConductorController::profile: ' . $e->getMessage());

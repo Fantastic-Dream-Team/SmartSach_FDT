@@ -57,72 +57,86 @@ if (substr($base, -1) !== '/') {
         <?php 
         $estado = $selectedRuta['estado_ruta'] ?? 'inactiva';
         $estaActivo = ($estado === 'activa');
+        $clientesAlDia = count(array_filter($clientes, fn($c) => ($c['estado_financiero'] ?? '') === 'al_dia'));
+        $clientesMorosos = count(array_filter($clientes, fn($c) => ($c['estado_financiero'] ?? '') === 'moroso'));
+        $totalClientes = count($clientes);
         ?>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <!-- Panel Izquierdo: Control de Operación -->
-            <div class="lg:col-span-1 space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
+            <!-- Panel Izquierdo: Control de Operación + Resumen Integrado -->
+            <div class="lg:col-span-1 flex">
                 <!-- Tarjeta de Control -->
-                <div class="<?= $estaActivo ? 'bg-primary text-white' : 'bg-slate-900 text-white' ?> p-6 rounded-xl shadow-xl flex flex-col justify-between min-h-[360px] pb-6">
+                <div class="<?= $estaActivo ? 'bg-primary text-white' : 'bg-slate-900 text-white' ?> p-6 rounded-xl shadow-xl flex flex-col justify-between w-full min-h-[480px]">
                     <div>
                         <span class="<?= $estaActivo ? 'bg-[#00c46a] animate-pulse' : 'bg-[#ba1a1a]' ?> text-white text-[10px] font-bold uppercase px-2.5 py-1 rounded-full inline-block">
-                            <?= $estaActivo ? '🟢 En Tránsito (Activa)' : '🔴 Ruta Inactiva' ?>
+                            <?= $estaActivo ? 'En Tránsito (Activa)' : 'Ruta Inactiva' ?>
                         </span>
                         
-                        <h3 class="text-xl font-bold mt-4"><?= htmlspecialchars($selectedRuta['nombre_ruta']) ?></h3>
-                        <p class="text-xs opacity-80 mt-2 leading-relaxed">
-                            <strong>Sector:</strong> <?= htmlspecialchars($selectedRuta['zona_sector'] ?: 'No especificado') ?>
+                        <h3 class="text-xl font-bold mt-4"><?= htmlspecialchars((string)$selectedRuta['nombre_ruta'], ENT_QUOTES, 'UTF-8') ?></h3>
+                        <p class="text-xs opacity-85 mt-2 leading-relaxed">
+                            <strong>Sector:</strong> <?= htmlspecialchars((string)($selectedRuta['zona_sector'] ?: 'No especificado'), ENT_QUOTES, 'UTF-8') ?>
                         </p>
-                        <p class="text-xs opacity-80 mt-1">
-                            <strong>Horario:</strong> <?= htmlspecialchars($selectedRuta['horario_estimado'] ?: 'No especificado') ?>
+                        <p class="text-xs opacity-85 mt-1">
+                            <strong>Horario:</strong> <?= htmlspecialchars((string)($selectedRuta['horario_estimado'] ?: 'No especificado'), ENT_QUOTES, 'UTF-8') ?>
                         </p>
-                        <div class="mt-4 bg-white/10 p-3 rounded-lg text-[11px] leading-relaxed space-y-1">
-                            <p><strong>Clientes asignados:</strong> <?= count($clientes) ?></p>
-                            <p class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 bg-[#00c46a] rounded-full inline-block"></span> Verde: Al Día</p>
-                            <p class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 bg-[#ba1a1a] rounded-full inline-block"></span> Rojo: Moroso</p>
+
+                        <!-- Resumen de Clientes integrado directamente en el panel lateral -->
+                        <div class="mt-5 bg-white/10 border border-white/15 p-3.5 rounded-xl space-y-3">
+                            <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-white/80">
+                                <span>Resumen de Clientes</span>
+                                <span class="text-white font-extrabold"><?= $totalClientes ?> Total</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="bg-white/10 rounded-lg py-2 px-1">
+                                    <span class="block text-lg font-extrabold text-[#69ff87] leading-tight"><?= $clientesAlDia ?></span>
+                                    <span class="text-[10px] text-white/85 flex items-center justify-center gap-1 mt-0.5">
+                                        <span class="w-2 h-2 bg-[#00c46a] rounded-full inline-block"></span> Al Día
+                                    </span>
+                                </div>
+                                <div class="bg-white/10 rounded-lg py-2 px-1">
+                                    <span class="block text-lg font-extrabold text-red-300 leading-tight"><?= $clientesMorosos ?></span>
+                                    <span class="text-[10px] text-white/85 flex items-center justify-center gap-1 mt-0.5">
+                                        <span class="w-2 h-2 bg-[#ba1a1a] rounded-full inline-block"></span> Morosos
+                                    </span>
+                                </div>
+                                <div class="bg-white/10 rounded-lg py-2 px-1">
+                                    <span class="block text-lg font-extrabold text-white leading-tight"><?= $totalClientes ?></span>
+                                    <span class="text-[10px] text-white/85 block mt-0.5">Paradas</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
                     <div class="space-y-2 mt-6">
                         <?php if (!$estaActivo): ?>
-                            <form action="<?= $base ?>conductor/dashboard?action=start&ruta_id=<?= $rutaId ?>" method="POST">
-                                <button type="submit" class="w-full bg-[#00c46a] hover:bg-[#00ab5d] text-white py-4 rounded-full font-bold shadow-lg text-sm transition-all active:scale-95 flex items-center justify-center gap-2">
+                            <form action="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>conductor/dashboard?action=start&ruta_id=<?= (int)$rutaId ?>" method="POST">
+                                <button type="submit" class="w-full bg-[#00c46a] hover:bg-[#00ab5d] text-white py-3.5 rounded-full font-bold shadow-lg text-sm transition-all active:scale-95 flex items-center justify-center gap-2">
                                     <span class="material-symbols-outlined font-bold text-base">play_arrow</span>
                                     Iniciar Ruta
                                 </button>
                             </form>
                         <?php else: ?>
-                            <form action="<?= $base ?>conductor/dashboard?action=finish&ruta_id=<?= $rutaId ?>" method="POST">
-                                <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white py-4 rounded-full font-bold shadow-lg text-sm transition-all active:scale-95 flex items-center justify-center gap-2">
+                            <form action="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>conductor/dashboard?action=finish&ruta_id=<?= (int)$rutaId ?>" method="POST">
+                                <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white py-3.5 rounded-full font-bold shadow-lg text-sm transition-all active:scale-95 flex items-center justify-center gap-2">
                                     <span class="material-symbols-outlined text-base">stop</span>
                                     Finalizar Ruta
                                 </button>
                             </form>
                             
-                            <!-- Controles de simulación de recorrido -->
-                            <div class="mt-4 pt-4 border-t border-white/20 space-y-2">
-                                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-200 text-center">Simulador de Recorrido / GPS</p>
+                            <!-- Controles de recorrido / GPS -->
+                            <div class="mt-4 pt-4 border-t border-white/20 space-y-2.5">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-white/90 text-center">CONTROL DE RECORRIDO / GPS</p>
                                 <div class="flex gap-2">
-                                    <button type="button" id="btnIniciarRecorrido" class="flex-1 bg-[#00c46a] hover:bg-[#00ab5d] text-white text-xs py-2.5 px-3 rounded-lg font-bold transition-all flex items-center justify-center gap-1 active:scale-95">
+                                    <button type="button" id="btnIniciarRecorrido" class="flex-1 bg-[#00c46a] hover:bg-[#00ab5d] text-white text-xs py-2.5 px-3 rounded-lg font-bold shadow-sm transition-all flex items-center justify-center gap-1 active:scale-95">
                                         <span class="material-symbols-outlined text-sm">play_circle</span> Iniciar Recorrido
                                     </button>
-                                    <button type="button" id="btnFinalizarRecorrido" class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-slate-900 text-xs py-2.5 px-3 rounded-lg font-bold transition-all flex items-center justify-center gap-1 active:scale-95 opacity-50 cursor-not-allowed" disabled>
-                                        <span class="material-symbols-outlined text-sm">pause_circle</span> Interrumpir
+                                    <button type="button" id="btnFinalizarRecorrido" class="flex-1 bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs py-2.5 px-3 rounded-lg font-bold shadow-sm transition-all flex items-center justify-center gap-1 active:scale-95 opacity-65 cursor-not-allowed" disabled>
+                                        <span class="material-symbols-outlined text-sm">pause_circle</span> Pausar Recorrido
                                     </button>
                                 </div>
-                                <div id="simulation-status" class="text-[10px] text-center text-slate-200 italic mt-1">Estado: Recorrido no iniciado</div>
+                                <div id="simulation-status" class="text-[11px] text-center text-white/85 italic mt-1">Estado: Recorrido no iniciado</div>
                             </div>
                         <?php endif; ?>
-                    </div>
-                </div>
-
-                <!-- Resumen de clientes -->
-                <div class="bg-white p-4 rounded-xl border border-surface-container-high shadow-sm">
-                    <h4 class="text-sm font-bold text-primary mb-2">Resumen de Clientes</h4>
-                    <div class="flex justify-between text-xs">
-                        <span class="text-green-600">Al Día: <?= count(array_filter($clientes, fn($c) => $c['estado_financiero'] === 'al_dia')) ?></span>
-                        <span class="text-red-600">Morosos: <?= count(array_filter($clientes, fn($c) => $c['estado_financiero'] === 'moroso')) ?></span>
-                        <span class="text-slate-600">Total: <?= count($clientes) ?></span>
                     </div>
                 </div>
             </div>
@@ -283,11 +297,11 @@ if (substr($base, -1) !== '/') {
 
                         // Cambiar estados de los botones en la interfaz
                         btnIniciar.disabled = true;
-                        btnIniciar.classList.add('opacity-50', 'cursor-not-allowed');
+                        btnIniciar.classList.add('opacity-65', 'cursor-not-allowed');
                         btnFinalizar.disabled = false;
-                        btnFinalizar.classList.remove('opacity-50', 'cursor-not-allowed');
+                        btnFinalizar.classList.remove('opacity-65', 'cursor-not-allowed');
                         statusText.innerText = "Estado: Transmitiendo ubicación...";
-                        statusText.classList.add('text-green-400');
+                        statusText.classList.add('text-[#69ff87]');
 
                         trackingInterval = setInterval(function() {
                             // Si hay ruta calculada por Leaflet Routing Machine, seguimos el trayecto
@@ -358,11 +372,11 @@ if (substr($base, -1) !== '/') {
                             trackingInterval = null;
                         }
                         btnIniciar.disabled = false;
-                        btnIniciar.classList.remove('opacity-50', 'cursor-not-allowed');
+                        btnIniciar.classList.remove('opacity-65', 'cursor-not-allowed');
                         btnFinalizar.disabled = true;
-                        btnFinalizar.classList.add('opacity-50', 'cursor-not-allowed');
-                        statusText.innerText = "Estado: Recorrido pausado / finalizado";
-                        statusText.classList.remove('text-green-400');
+                        btnFinalizar.classList.add('opacity-65', 'cursor-not-allowed');
+                        statusText.innerText = "Estado: Recorrido pausado";
+                        statusText.classList.remove('text-[#69ff87]');
                     });
                 }
 

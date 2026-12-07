@@ -274,20 +274,46 @@ $loadLeafletRouting = !empty($loadLeafletRouting);
     <main class="flex-grow">
         <!-- Notificaciones de éxito/error de sesión -->
         <?php if (isset($_SESSION['success'])): ?>
-            <div class="max-w-[1200px] mx-auto mt-4 px-4">
-                <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg relative" role="alert">
-                    <strong class="font-bold">¡Éxito!</strong>
-                    <span class="block sm:inline"><?= htmlspecialchars((string)$_SESSION['success'], ENT_QUOTES, 'UTF-8') ?></span>
+            <div id="flash-success-alert" class="max-w-[1200px] mx-auto mt-4 px-4 transition-all duration-500 ease-out">
+                <div class="bg-green-100 border border-green-400 text-green-800 px-4 py-3 rounded-xl relative flex items-center justify-between gap-3 shadow-sm" role="alert">
+                    <div class="flex items-center gap-2 text-sm">
+                        <span class="material-symbols-outlined text-[#006e2a] text-[20px]">check_circle</span>
+                        <div>
+                            <strong class="font-bold">¡Éxito!</strong>
+                            <span class="ml-1"><?= htmlspecialchars((string)$_SESSION['success'], ENT_QUOTES, 'UTF-8') ?></span>
+                        </div>
+                    </div>
+                    <button type="button" aria-label="Cerrar alerta" onclick="dismissFlashAlert('flash-success-alert')" class="text-green-700 hover:text-green-950 hover:bg-green-200/70 rounded-full w-7 h-7 flex items-center justify-center font-bold text-lg leading-none transition-colors flex-shrink-0">&times;</button>
                     <?php unset($_SESSION['success']); ?>
                 </div>
             </div>
+            <script>
+                function dismissFlashAlert(id) {
+                    var el = document.getElementById(id);
+                    if (!el) return;
+                    el.style.opacity = '0';
+                    el.style.transform = 'translateY(-6px)';
+                    setTimeout(function() {
+                        if (el && el.parentNode) el.parentNode.removeChild(el);
+                    }, 450);
+                }
+                setTimeout(function() {
+                    dismissFlashAlert('flash-success-alert');
+                }, 5000);
+            </script>
         <?php endif; ?>
 
         <?php if (isset($_SESSION['error'])): ?>
-            <div class="max-w-[1200px] mx-auto mt-4 px-4">
-                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative" role="alert">
-                    <strong class="font-bold">Error:</strong>
-                    <span class="block sm:inline"><?= htmlspecialchars((string)$_SESSION['error'], ENT_QUOTES, 'UTF-8') ?></span>
+            <div id="flash-error-alert" class="max-w-[1200px] mx-auto mt-4 px-4 transition-all duration-300 ease-out">
+                <div class="bg-red-100 border border-red-400 text-red-800 px-4 py-3 rounded-xl relative flex items-center justify-between gap-3 shadow-sm" role="alert">
+                    <div class="flex items-center gap-2 text-sm">
+                        <span class="material-symbols-outlined text-red-600 text-[20px]">error</span>
+                        <div>
+                            <strong class="font-bold">Error:</strong>
+                            <span class="ml-1"><?= htmlspecialchars((string)$_SESSION['error'], ENT_QUOTES, 'UTF-8') ?></span>
+                        </div>
+                    </div>
+                    <button type="button" aria-label="Cerrar alerta" onclick="var e=document.getElementById('flash-error-alert');if(e)e.remove();" class="text-red-700 hover:text-red-950 hover:bg-red-200/70 rounded-full w-7 h-7 flex items-center justify-center font-bold text-lg leading-none transition-colors flex-shrink-0">&times;</button>
                     <?php unset($_SESSION['error']); ?>
                 </div>
             </div>
