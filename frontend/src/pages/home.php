@@ -20,7 +20,7 @@ if (substr($base, -1) !== '/') {
                 Hacia una provincia limpia, verde y sostenible
             </h1>
             <p class="text-lg opacity-90 mt-6 max-w-lg leading-relaxed">
-                smartSACH es el sistema inteligente de recolección de residuos urbanos y rurales en la provincia de Chiriquí. Facilitamos la administración del servicio para su hogar o empresa.
+                SmartSACH es el sistema inteligente de recolección de residuos urbanos y rurales en la provincia de Chiriquí. Facilitamos la administración del servicio para su hogar o empresa.
             </p>
             <div class="flex flex-wrap gap-4 mt-8">
                 <?php if (isset($_SESSION['user_id'])): ?>
@@ -38,12 +38,12 @@ if (substr($base, -1) !== '/') {
             </div>
         </div>
 
-        <!-- Emblema Oficial smartSACH -->
+        <!-- Emblema Oficial SmartSACH -->
         <div class="hidden md:flex flex-col items-center justify-center">
             <div class="relative flex items-center justify-center">
                 <div class="absolute w-80 h-80 rounded-full border border-white/15"></div>
                 <div class="w-64 h-64 bg-white/10 backdrop-blur-md border border-white/25 rounded-full shadow-2xl flex items-center justify-center overflow-hidden">
-                    <img alt="Emblema oficial smartSACH" class="h-52 w-auto max-w-none select-none drop-shadow-md" src="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>assets/sachlogo.png"/>
+                    <img alt="Emblema oficial SmartSACH" class="h-52 w-auto max-w-none select-none drop-shadow-md" src="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>assets/sachlogo.png"/>
                 </div>
             </div>
             <div class="mt-5 inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/15 px-4 py-1.5 rounded-full text-xs font-medium text-white/90">
@@ -91,7 +91,7 @@ if (substr($base, -1) !== '/') {
             </div>
             <h3 class="text-xl font-bold text-primary mb-3">Nuestra Historia</h3>
             <p class="text-on-surface-variant text-sm leading-relaxed">
-                Fundados en David, Chiriquí, comenzamos como un servicio de recolección vecinal. Hoy, adaptándonos al crecimiento tecnológico y de población, impulsamos smartSACH para conectar directamente a los ciudadanos con su ruta en tiempo real.
+                Fundados en David, Chiriquí, comenzamos como un servicio de recolección vecinal. Hoy, adaptándonos al crecimiento tecnológico y de población, impulsamos SmartSACH para conectar directamente a los ciudadanos con su ruta en tiempo real.
             </p>
         </div>
     </div>
@@ -101,7 +101,7 @@ if (substr($base, -1) !== '/') {
 <section class="bg-surface-container py-16 px-6">
     <div class="max-w-[1200px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
         <div>
-            <h2 class="text-3xl font-bold text-primary">¿Por qué usar la plataforma smartSACH?</h2>
+            <h2 class="text-3xl font-bold text-primary">¿Por qué usar la plataforma SmartSACH?</h2>
             <p class="text-on-surface-variant mt-4 leading-relaxed">
                 Nuestra plataforma moderniza el servicio de recolección de residuos en Chiriquí y pone el control directamente en manos del ciudadano:
             </p>
@@ -127,7 +127,7 @@ if (substr($base, -1) !== '/') {
             </ul>
         </div>
 
-        <!-- Ilustración / Panel Visual Institucional en Español (Paleta smartSACH) -->
+        <!-- Ilustración / Panel Visual Institucional en Español (Paleta SmartSACH) -->
         <div class="bg-gradient-to-br from-[#1e4638] via-primary to-[#163a6c] rounded-2xl p-8 text-white shadow-xl border border-primary/20 relative overflow-hidden">
             <div class="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-[#00c46a]/15 blur-xl pointer-events-none"></div>
             <div class="absolute -left-10 -bottom-10 w-44 h-44 rounded-full bg-white/5 blur-xl pointer-events-none"></div>
@@ -148,7 +148,7 @@ if (substr($base, -1) !== '/') {
 
                 <!-- Ilustración vectorial limpia de ruta y camión recolector -->
                 <div class="bg-white/10 backdrop-blur-sm rounded-xl p-5 border border-white/15">
-                    <svg viewBox="0 0 420 150" class="w-full h-36" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustración de ruta de recolección smartSACH">
+                    <svg viewBox="0 0 420 150" class="w-full h-36" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustración de ruta de recolección SmartSACH">
                         <!-- Cuadrícula sutil de mapa -->
                         <path d="M20 35H400M20 75H400M20 115H400M90 15V135M210 15V135M330 15V135" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
                         <!-- Trazado de ruta -->

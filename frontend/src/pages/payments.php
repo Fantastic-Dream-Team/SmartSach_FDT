@@ -187,7 +187,7 @@ $subtituloCuenta = $tieneDeuda
                 </button>
             </div>
 
-            <!-- Información de Cobro (Verde Institucional smartSACH) -->
+            <!-- Información de Cobro (Verde Institucional SmartSACH) -->
             <div class="bg-primary text-white p-5 rounded-xl shadow-sm border border-primary/20">
                 <h4 class="font-bold text-sm mb-2 flex items-center gap-2">
                     <span class="material-symbols-outlined text-[#69ff87]">info</span>

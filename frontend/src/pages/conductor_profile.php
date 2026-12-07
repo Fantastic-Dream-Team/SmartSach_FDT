@@ -54,7 +54,7 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
         <!-- Columna Izquierda: Datos Personales en Solo Lectura -->
         <div class="lg:col-span-1">
             <div class="bg-white p-6 rounded-xl border border-surface-container-high shadow-sm text-center">
-                <!-- Avatar con iniciales en paleta verde smartSACH -->
+                <!-- Avatar con iniciales en paleta verde SmartSACH -->
                 <div class="w-28 h-28 rounded-full bg-gradient-to-br from-primary to-secondary text-white font-extrabold text-3xl tracking-wide flex items-center justify-center border-4 border-primary/15 mx-auto shadow-md mb-4 select-none">
                     <?= htmlspecialchars($inicialesConductor, ENT_QUOTES, 'UTF-8') ?>
                 </div>

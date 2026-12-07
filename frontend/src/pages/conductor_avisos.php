@@ -197,7 +197,7 @@ $tipoNotifMeta = [
         <div class="bg-white p-6 rounded-xl border border-surface-container-high shadow-sm">
             <h2 class="text-xl font-bold text-primary mb-5 flex items-center gap-2">
                 <span class="material-symbols-outlined text-primary">campaign</span>
-                Comunicados Recientes de smartSACH
+                Comunicados Recientes de SmartSACH
             </h2>
 
             <?php if (empty($noticias)): ?>
@@ -210,7 +210,7 @@ $tipoNotifMeta = [
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                     <?php foreach ($noticias as $not): ?>
                         <?php
-                        $autor = trim((string)($not['autor_nombre'] ?? '')) ?: 'Equipo smartSACH';
+                        $autor = trim((string)($not['autor_nombre'] ?? '')) ?: 'Equipo SmartSACH';
                         $fechaPub = $formatearFechaEs($not['fecha_publicacion'] ?? null);
                         ?>
                         <article class="bg-surface-container/20 rounded-xl border border-surface-container p-5 flex flex-col justify-between gap-3">

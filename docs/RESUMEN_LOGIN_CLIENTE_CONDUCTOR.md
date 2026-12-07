@@ -34,7 +34,7 @@
 ### 1.2 Logo oficial alineado, indicador de pestaña activa y auto-ocultado de alertas
 
 - **Tipo de Cambio:** Visual
-- **Descripción del cambio:** Se ajustó el encuadre del logo `/assets/sachlogo.png` junto a `smartSACH`, se añadió resaltado visual de la ruta activa en escritorio y móvil, y se incorporó botón de cierre (`×`) con auto-ocultado suave tras 5 segundos en el banner verde de alertas en `header.php`.
+- **Descripción del cambio:** Se ajustó el encuadre del logo `/assets/sachlogo.png` junto a `SmartSACH`, se añadió resaltado visual de la ruta activa en escritorio y móvil, y se incorporó botón de cierre (`×`) con auto-ocultado suave tras 5 segundos en el banner verde de alertas en `header.php`.
 - **Por qué se realizó el cambio:** El lienzo panorámico (`1024x360`) hacía que el logo se viera muy pequeño, no había indicador visual de la sección actual y las alertas de éxito permanecían fijas sin poder cerrarse.
 - **Antes y Después:** [Evidencia visual: Captura Antes / Después]
 
@@ -46,7 +46,7 @@
 
 - **Tipo de Cambio:** Visual
 - **Descripción del cambio:** En `frontend/src/pages/home.php` se sustituyó el círculo parpadeante con URL externa por el emblema oficial `/assets/sachlogo.png`, se añadió elevación suave al pasar el cursor en las tres tarjetas de *Nuestra Organización*, se corrigió el texto de pagos/reportes a redacción de producción y se reemplazó la foto externa en inglés por una ilustración vectorial institucional en español.
-- **Por qué se realizó el cambio:** Existían enlaces externos efímeros, textos de modo prueba (*"Realice y simule pagos"*, adjunto de fotos no soportado) y una fotografía con rótulos en inglés ajena a la identidad visual de smartSACH.
+- **Por qué se realizó el cambio:** Existían enlaces externos efímeros, textos de modo prueba (*"Realice y simule pagos"*, adjunto de fotos no soportado) y una fotografía con rótulos en inglés ajena a la identidad visual de SmartSACH.
 - **Antes y Después:** [Evidencia visual: Captura Antes / Después]
 
 ---
@@ -109,7 +109,7 @@ if (error) {
 ### 3.3 Identidad visual, bienvenida y alineación de campos en Login
 
 - **Tipo de Cambio:** Visual
-- **Descripción del cambio:** Se corrigió la marca a `smartSACH`, se reemplazaron los íconos temporales por `/assets/sachlogo.png`, se actualizó la bienvenida a *"Bienvenido a smartSACH"* con subtítulo de Chiriquí y se alinearon a la izquierda los campos de correo y contraseña con íconos sutiles (`mail`, `lock`).
+- **Descripción del cambio:** Se corrigió la marca a `SmartSACH`, se reemplazaron los íconos temporales por `/assets/sachlogo.png`, se actualizó la bienvenida a *"Bienvenido a SmartSACH"* con subtítulo de Chiriquí y se alinearon a la izquierda los campos de correo y contraseña con íconos sutiles (`mail`, `lock`).
 - **Por qué se realizó el cambio:** El texto centrado en inputs y el branding inconsistente (*"Smartsach"*, *"Bienvenidos panameños"*) restaban claridad y profesionalismo al acceso.
 - **Antes y Después:** [Evidencia visual: Captura Antes / Después]
 
@@ -184,7 +184,7 @@ ORDER BY CASE WHEN s.estado_pago = 'moroso' THEN 0 ELSE 1 END, s.suscripcion_id 
 
 - **Tipo de Cambio:** Visual
 - **Descripción del cambio:** En `frontend/src/pages/payments.php` se muestra el estado en cada opción del selector preseleccionando la primera propiedad morosa, se exhibe la fecha real `proximo_vencimiento`, se reemplazó `Moroso (Total)` por `Moroso` con subtítulo de propiedades en mora, se sumó la tarjeta de **Yappy**, se mantiene el botón de pago deshabilitado hasta elegir propiedad y método, se corrigió el título a **Información de Cobro** en verde institucional y se aclaró el alcance del historial de facturas con estado vacío ilustrado.
-- **Por qué se realizó el cambio:** Reducir fricción en el flujo de pago, evitar clics inválidos antes de seleccionar método y alinear el tono y colores con la marca smartSACH.
+- **Por qué se realizó el cambio:** Reducir fricción en el flujo de pago, evitar clics inválidos antes de seleccionar método y alinear el tono y colores con la marca SmartSACH.
 - **Antes y Después:** [Evidencia visual: Captura Antes / Después]
 
 ---

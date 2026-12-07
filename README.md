@@ -1,4 +1,4 @@
-# smartSACH 🗑️♻️
+# SmartSACH 🗑️♻️
 
 > Sistema inteligente de gestión de recolección de residuos sólidos para la provincia de Chiriquí, Panamá.
 
@@ -8,7 +8,7 @@
 
 ## 📋 Descripción
 
-**smartSACH** es una plataforma web que conecta a ciudadanos, gestores y conductores del servicio de recolección de residuos de SACH (Servicios Ambientales de Chiriquí). Permite:
+**SmartSACH** es una plataforma web que conecta a ciudadanos, gestores y conductores del servicio de recolección de residuos de SACH (Servicios Ambientales de Chiriquí). Permite:
 
 - 🗺️ **Seguimiento en tiempo real** de la ruta del camión recolector sobre el mapa
 - 💳 **Gestión de pagos** con historial, estado Paz y Salvo / Moroso

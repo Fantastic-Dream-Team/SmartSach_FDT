@@ -279,7 +279,7 @@ $formatearFechaEs = static function (?string $fechaIso): string {
             <div class="flex flex-wrap justify-center gap-8">
                 <?php foreach ($noticias as $n): ?>
                     <?php
-                    $autorNoticia = trim((string)($n['autor_nombre'] ?? '')) ?: 'Equipo smartSACH';
+                    $autorNoticia = trim((string)($n['autor_nombre'] ?? '')) ?: 'Equipo SmartSACH';
                     $fechaFormateada = $formatearFechaEs($n['fecha_publicacion'] ?? null);
                     ?>
                     <article class="w-full md:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.35rem)] max-w-[380px] bg-white rounded-xl border border-surface-container-high overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
@@ -423,7 +423,7 @@ $formatearFechaEs = static function (?string $fechaIso): string {
                                     truckMarker = L.marker([tLat, tLon], {
                                         icon: truckIcon
                                     }).addTo(map);
-                                    truckMarker.bindPopup("<b>Camión smartSACH</b><br>Rastreando en tiempo real");
+                                    truckMarker.bindPopup("<b>Camión SmartSACH</b><br>Rastreando en tiempo real");
                                 } else {
                                     truckMarker.setLatLng([tLat, tLon]);
                                 }
@@ -437,7 +437,7 @@ $formatearFechaEs = static function (?string $fechaIso): string {
                                 if (distanceM < 50) {
                                     statusText.innerText = "¡Recolectando en su casa!";
                                     statusSubtext.innerText = "El camión está frente a su vivienda (" + formatDistance(distanceM) + ").";
-                                    truckMarker.bindPopup("<b>Camión smartSACH</b><br>¡Aquí recolectando!").openPopup();
+                                    truckMarker.bindPopup("<b>Camión SmartSACH</b><br>¡Aquí recolectando!").openPopup();
                                 } else {
                                     statusText.innerText = "Camión en movimiento...";
                                     statusSubtext.innerText = "Distancia aproximada a su casa: " + formatDistance(distanceM) + ".";

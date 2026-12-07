@@ -19,7 +19,7 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>smartSACH - Acceso</title>
+    <title>SmartSACH - Acceso</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
@@ -59,11 +59,11 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
             <div class="max-w-md w-full flex flex-col items-center text-center relative z-30">
                 <div class="mb-6">
                     <div class="w-36 h-36 bg-white/10 backdrop-blur-md border border-white/25 rounded-full shadow-xl flex items-center justify-center overflow-hidden mb-4 mx-auto">
-                        <img alt="smartSACH Logo" class="h-32 w-auto max-w-none select-none" src="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>assets/sachlogo.png"/>
+                        <img alt="SmartSACH Logo" class="h-32 w-auto max-w-none select-none" src="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>assets/sachlogo.png"/>
                     </div>
-                    <h1 class="text-3xl font-extrabold tracking-tight">smartSACH</h1>
+                    <h1 class="text-3xl font-extrabold tracking-tight">SmartSACH</h1>
                 </div>
-                <h2 class="text-3xl md:text-4xl font-bold mb-4">Bienvenido a smartSACH</h2>
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">Bienvenido a SmartSACH</h2>
                 <p class="text-base opacity-90 leading-relaxed mb-8 max-w-sm mx-auto">
                     Monitoreo en tiempo real, facturación y gestión de recolección en Chiriquí.
                 </p>
@@ -78,9 +78,9 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
             <div class="w-full max-w-[400px] flex flex-col items-center">
                 <div class="mb-8 w-full flex items-center justify-center gap-3">
                     <div class="w-12 h-12 rounded-full bg-primary overflow-hidden flex items-center justify-center shadow-md flex-shrink-0">
-                        <img alt="smartSACH Logo" class="h-11 w-auto max-w-none select-none" src="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>assets/sachlogo.png"/>
+                        <img alt="SmartSACH Logo" class="h-11 w-auto max-w-none select-none" src="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>assets/sachlogo.png"/>
                     </div>
-                    <span class="font-extrabold text-2xl tracking-tight text-primary">smartSACH</span>
+                    <span class="font-extrabold text-2xl tracking-tight text-primary">SmartSACH</span>
                 </div>
 
                 <?php if (isset($_SESSION['error'])): ?>

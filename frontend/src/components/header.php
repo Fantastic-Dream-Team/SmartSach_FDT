@@ -46,7 +46,7 @@ $loadLeafletRouting = !empty($loadLeafletRouting);
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>smartSACH - Servicios Ambientales de Chiriquí</title>
+    <title>SmartSACH - Servicios Ambientales de Chiriquí</title>
 
     <!-- Tailwind CSS v3.4.17 con plugins -->
     <script src="https://cdn.tailwindcss.com/3.4.17?plugins=forms,container-queries"></script>
@@ -122,9 +122,9 @@ $loadLeafletRouting = !empty($loadLeafletRouting);
             <!-- Logo Oficial y Nombre de la Empresa -->
             <a href="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>" class="flex items-center gap-2.5 group focus:outline-none">
                 <div class="w-10 h-10 overflow-hidden rounded-full flex items-center justify-center flex-shrink-0 transition-transform duration-200 group-hover:scale-105">
-                    <img alt="smartSACH Logo" class="h-10 w-auto max-w-none select-none" src="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>assets/sachlogo.png"/>
+                    <img alt="SmartSACH Logo" class="h-10 w-auto max-w-none select-none" src="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>assets/sachlogo.png"/>
                 </div>
-                <span class="font-extrabold text-xl tracking-tight text-white leading-none">smartSACH</span>
+                <span class="font-extrabold text-xl tracking-tight text-white leading-none">SmartSACH</span>
             </a>
 
             <!-- Navegación Dinámica por Rol -->
