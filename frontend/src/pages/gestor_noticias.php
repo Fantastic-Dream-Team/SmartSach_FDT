@@ -6,17 +6,20 @@ $base = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME']));
 if (substr($base, -1) !== '/') {
     $base .= '/';
 }
+
+$noticias = $noticias ?? [];
+$rutas = $rutas ?? [];
 ?>
 
 <div class="max-w-[1200px] mx-auto px-6 py-8">
     <div class="mb-8 flex justify-between items-center flex-wrap gap-4">
         <div>
             <h1 class="text-3xl font-extrabold text-primary">Gestión de Novedades y Noticias</h1>
-            <p class="text-on-surface-variant text-sm mt-1">Publique consejos de reciclaje, cambios de horario o comunicados importantes para los clientes.</p>
+            <p class="text-on-surface-variant text-sm mt-1">Publique, edite o elimine consejos de reciclaje, cambios de horario o comunicados segmentados por ruta.</p>
         </div>
-        <a href="<?= $base ?>profile" class="bg-primary/10 text-primary hover:bg-primary/20 px-4 py-2 rounded-full font-bold text-xs flex items-center gap-1">
+        <a href="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>dashboard" class="bg-primary/10 text-primary hover:bg-primary/20 px-4 py-2 rounded-full font-bold text-xs flex items-center gap-1">
             <span class="material-symbols-outlined text-base">arrow_back</span>
-            Volver a Consola
+            Volver al Dashboard
         </a>
     </div>
 
@@ -30,10 +33,22 @@ if (substr($base, -1) !== '/') {
                     Publicar Novedad
                 </h3>
                 
-                <form action="<?= $base ?>news?action=create" method="POST" class="space-y-4">
+                <form action="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>news?action=create" method="POST" class="space-y-4">
+                    <?= Csrf::input() ?>
                     <div>
                         <label class="block text-xs font-semibold text-primary mb-1 uppercase">Título del Comunicado:</label>
-                        <input name="titulo" placeholder="Ej. Cambio de horario por festivos" type="text" required class="w-full bg-surface-container/60 border-none rounded-full py-2.5 px-4 text-xs text-on-surface focus:ring-2 focus:ring-primary outline-none"/>
+                        <input name="titulo" maxlength="200" placeholder="Ej. Cambio de horario por festivos" type="text" required class="w-full bg-surface-container/60 border-none rounded-full py-2.5 px-4 text-xs text-on-surface focus:ring-2 focus:ring-primary outline-none"/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-primary mb-1 uppercase">Segmentar por Ruta (Opcional):</label>
+                        <select name="ruta_id" class="w-full bg-surface-container/60 border-none rounded-full py-2.5 px-4 text-xs text-on-surface focus:ring-2 focus:ring-primary outline-none">
+                            <option value="">Todas las rutas (General)</option>
+                            <?php foreach ($rutas as $rt): ?>
+                                <option value="<?= (int)$rt['ruta_id'] ?>">
+                                    <?= htmlspecialchars((string)$rt['nombre_ruta'], ENT_QUOTES, 'UTF-8') ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-primary mb-1 uppercase">Contenido / Cuerpo:</label>
@@ -53,7 +68,7 @@ if (substr($base, -1) !== '/') {
             <div class="bg-white p-6 rounded-xl border border-surface-container-high shadow-sm">
                 <h3 class="text-xl font-bold text-primary mb-4 flex items-center gap-2">
                     <span class="material-symbols-outlined text-primary">newspaper</span>
-                    Noticias Publicadas (<?= count($noticias) ?>)
+                    Noticias Publicadas (<?= (int)count($noticias) ?>)
                 </h3>
 
                 <?php if (empty($noticias)): ?>
@@ -64,29 +79,85 @@ if (substr($base, -1) !== '/') {
                 <?php else: ?>
                     <div class="space-y-4">
                         <?php foreach ($noticias as $n): ?>
-                            <div class="p-5 rounded-xl border border-surface-container/80 bg-surface-container/10 flex justify-between items-start gap-4">
-                                <div class="space-y-2 flex-grow">
-                                    <h4 class="font-bold text-base text-primary"><?= htmlspecialchars($n['titulo']) ?></h4>
-                                    <p class="text-xs text-on-surface leading-relaxed whitespace-pre-wrap"><?= htmlspecialchars($n['contenido']) ?></p>
-                                    
-                                    <div class="flex items-center gap-3 text-[10px] text-on-surface-variant/80 pt-2 border-t border-surface-container/60">
-                                        <span class="flex items-center gap-0.5">
-                                            <span class="material-symbols-outlined text-xs">person</span>
-                                            Autor: <?= htmlspecialchars($n['autor_nombre'] ?: 'Sistema') ?>
-                                        </span>
-                                        <span>•</span>
-                                        <span class="flex items-center gap-0.5">
-                                            <span class="material-symbols-outlined text-xs">calendar_month</span>
-                                            <?= date('d M Y, h:i A', strtotime($n['fecha_publicacion'])) ?>
-                                        </span>
+                            <?php
+                            $noticiaId = (int)($n['noticia_id'] ?? 0);
+                            $autorTexto = trim((string)($n['autor_nombre'] ?? '')) ?: 'Sistema';
+                            $noticiaRutaId = isset($n['ruta_id']) && $n['ruta_id'] !== null ? (int)$n['ruta_id'] : 0;
+                            ?>
+                            <div class="p-5 rounded-xl border border-surface-container/80 bg-surface-container/10 space-y-3">
+                                <div class="flex justify-between items-start gap-4">
+                                    <div class="space-y-2 flex-grow">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <h4 class="font-bold text-base text-primary"><?= htmlspecialchars((string)($n['titulo'] ?? ''), ENT_QUOTES, 'UTF-8') ?></h4>
+                                            <?php if (!empty($n['nombre_ruta'])): ?>
+                                                <span class="text-[10px] bg-primary/10 text-primary font-bold px-2 py-0.5 rounded-full">
+                                                    <?= htmlspecialchars((string)$n['nombre_ruta'], ENT_QUOTES, 'UTF-8') ?>
+                                                </span>
+                                            <?php endif; ?>
+                                        </div>
+                                        <p class="text-xs text-on-surface leading-relaxed whitespace-pre-wrap"><?= htmlspecialchars((string)($n['contenido'] ?? ''), ENT_QUOTES, 'UTF-8') ?></p>
+                                        
+                                        <div class="flex items-center gap-3 text-[10px] text-on-surface-variant/80 pt-2 border-t border-surface-container/60">
+                                            <span class="flex items-center gap-0.5">
+                                                <span class="material-symbols-outlined text-xs">person</span>
+                                                Autor: <?= htmlspecialchars($autorTexto, ENT_QUOTES, 'UTF-8') ?>
+                                            </span>
+                                            <span>•</span>
+                                            <span class="flex items-center gap-0.5">
+                                                <span class="material-symbols-outlined text-xs">calendar_month</span>
+                                                <?= htmlspecialchars(date('d M Y, h:i A', strtotime((string)($n['fecha_publicacion'] ?? 'now'))), ENT_QUOTES, 'UTF-8') ?>
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                                        <button type="button" onclick="toggleNewsEdit(<?= $noticiaId ?>)" title="Editar noticia" class="bg-primary/10 hover:bg-primary/20 text-primary p-2 rounded-full transition-all">
+                                            <span class="material-symbols-outlined text-base">edit</span>
+                                        </button>
+
+                                        <form action="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>news?action=delete" method="POST" onsubmit="return confirm('¿Seguro que desea eliminar esta noticia?');">
+                                            <?= Csrf::input() ?>
+                                            <input type="hidden" name="noticia_id" value="<?= $noticiaId ?>"/>
+                                            <button type="submit" title="Eliminar noticia" class="bg-red-50 hover:bg-red-100 text-red-600 hover:text-red-800 p-2 rounded-full transition-all">
+                                                <span class="material-symbols-outlined text-base">delete</span>
+                                            </button>
+                                        </form>
                                     </div>
                                 </div>
 
-                                <form action="<?= $base ?>news?action=delete" method="POST" onsubmit="return confirm('¿Seguro que desea eliminar esta noticia?');" class="flex-shrink-0">
-                                    <input type="hidden" name="id" value="<?= $n['id'] ?>"/>
-                                    <button type="submit" class="bg-red-50 hover:bg-red-100 text-red-600 hover:text-red-800 p-2 rounded-full transition-all">
-                                        <span class="material-symbols-outlined text-base">delete</span>
-                                    </button>
+                                <!-- Formulario colapsable de edición -->
+                                <form id="edit-news-<?= $noticiaId ?>" action="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>news?action=update" method="POST" class="hidden pt-3 border-t border-surface-container space-y-3">
+                                    <?= Csrf::input() ?>
+                                    <input type="hidden" name="noticia_id" value="<?= $noticiaId ?>"/>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-[10px] font-semibold text-primary uppercase mb-1">Título:</label>
+                                            <input name="titulo" maxlength="200" value="<?= htmlspecialchars((string)($n['titulo'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" type="text" required class="w-full bg-white border border-surface-container-high rounded-full py-2 px-3 text-xs text-on-surface outline-none"/>
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-semibold text-primary uppercase mb-1">Ruta:</label>
+                                            <select name="ruta_id" class="w-full bg-white border border-surface-container-high rounded-full py-2 px-3 text-xs text-on-surface outline-none">
+                                                <option value="">Todas las rutas (General)</option>
+                                                <?php foreach ($rutas as $rt): ?>
+                                                    <option value="<?= (int)$rt['ruta_id'] ?>" <?= ($noticiaRutaId === (int)$rt['ruta_id']) ? 'selected' : '' ?>>
+                                                        <?= htmlspecialchars((string)$rt['nombre_ruta'], ENT_QUOTES, 'UTF-8') ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-semibold text-primary uppercase mb-1">Contenido:</label>
+                                        <textarea name="contenido" rows="4" required class="w-full bg-white border border-surface-container-high rounded-xl py-2 px-3 text-xs text-on-surface outline-none"><?= htmlspecialchars((string)($n['contenido'] ?? ''), ENT_QUOTES, 'UTF-8') ?></textarea>
+                                    </div>
+                                    <div class="flex justify-end gap-2">
+                                        <button type="button" onclick="toggleNewsEdit(<?= $noticiaId ?>)" class="bg-surface-container text-on-surface px-4 py-1.5 rounded-full text-xs font-bold">
+                                            Cancelar
+                                        </button>
+                                        <button type="submit" class="bg-primary text-white px-4 py-1.5 rounded-full text-xs font-bold hover:opacity-90">
+                                            Guardar Cambios
+                                        </button>
+                                    </div>
                                 </form>
                             </div>
                         <?php endforeach; ?>
@@ -97,6 +168,15 @@ if (substr($base, -1) !== '/') {
 
     </div>
 </div>
+
+<script>
+    function toggleNewsEdit(noticiaId) {
+        var el = document.getElementById('edit-news-' + noticiaId);
+        if (el) {
+            el.classList.toggle('hidden');
+        }
+    }
+</script>
 
 <?php
 require_once __DIR__ . '/../components/footer.php';

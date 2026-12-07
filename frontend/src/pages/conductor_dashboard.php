@@ -155,7 +155,7 @@ if (substr($base, -1) !== '/') {
         <!-- Inicialización del mapa -->
         <script>
             document.addEventListener("DOMContentLoaded", function() {
-                var clientes = <?= json_encode($clientes) ?>;
+                var clientes = <?= json_encode($clientes, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
                 var estaActivo = <?= $estaActivo ? 'true' : 'false' ?>;
                 var rutaId = <?= $rutaId ?: 0 ?>;
 
@@ -378,7 +378,12 @@ if (substr($base, -1) !== '/') {
                 // Función auxiliar para escapar HTML en JS
                 function htmlspecialchars(str) {
                     if (str === null || str === undefined) return '';
-                    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                    return String(str)
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#039;');
                 }
             });
         </script>

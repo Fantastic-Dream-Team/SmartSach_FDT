@@ -25,80 +25,84 @@ class DashboardController {
         }
 
         $userId = $_SESSION['user_id'];
-        
-        // Obtener suscripciones para mapear el ruta_id correspondiente y el estado de cuenta
-        $suscripciones = $this->suscripcionModel->findByUsuarioId($userId);
-        $subMap = [];
-        $estadoCuenta = 'Paz y Salvo';
-        
-        if ($suscripciones) {
-            foreach ($suscripciones as $sub) {
-                $subMap[$sub['ubicacion_id']] = $sub;
-                if ($sub['estado_pago'] === 'moroso') {
-                    $estadoCuenta = 'Moroso';
-                }
-            }
-        }
-
-        // Obtener ubicaciones y mapear a $rutas
-        $ubicaciones = $this->ubicacionModel->findByUsuarioId($userId);
         $rutas = [];
-        
-        foreach ($ubicaciones as $u) {
-            $sub = $subMap[$u['ubicacion_id']] ?? null;
-            if (!$sub) {
-                continue; // Ocultar ubicaciones que ya fueron dadas de baja
-            }
-            $rutas[] = [
-                'id' => $u['ubicacion_id'],
-                'suscripcion_id' => $sub ? (int)$sub['suscripcion_id'] : null,
-                'ruta_id' => $sub ? (int)$sub['ruta_id'] : 1, // Asignar ruta_id de la suscripción
-                'nombre' => $u['nombre_referencia'],
-                'descripcion' => $u['descripcion_direccion'],
-                'latitud' => $u['latitud'],
-                'longitud' => $u['longitud'],
-                'costo' => '10.00',
-                'conductor_nombre' => 'SACH - Conductor Turno Mañana',
-                'estado' => 'Activa',
-                'zona_estado' => 'en_ruta'
-            ];
-        }
-
         $selectedRuta = null;
-        $rutaId = filter_input(INPUT_GET, 'ruta_id', FILTER_VALIDATE_INT);
-        
-        if ($rutaId) {
-            foreach ($rutas as $r) {
-                if (intval($r['id']) === $rutaId) {
-                    $selectedRuta = $r;
-                    break;
+        $estadoCuenta = 'Paz y Salvo';
+        $saldoPendiente = 0.00;
+        $zonaRutas = [];
+        $noticias = [];
+
+        try {
+            // Obtener suscripciones para mapear el ruta_id correspondiente y el estado de cuenta
+            $suscripciones = $this->suscripcionModel->findByUsuarioId($userId);
+            $subMap = [];
+
+            if ($suscripciones) {
+                foreach ($suscripciones as $sub) {
+                    $subMap[$sub['ubicacion_id']] = $sub;
+                    if ($sub['estado_pago'] === 'moroso') {
+                        $estadoCuenta = 'Moroso';
+                    }
                 }
             }
-        }
-        
-        if (!$selectedRuta && !empty($rutas)) {
-            $selectedRuta = $rutas[0];
-        }
 
-        // Definir variables predeterminadas para evitar warnings
-        $saldoPendiente = 0.00;
+            // Obtener ubicaciones y mapear a $rutas
+            $ubicaciones = $this->ubicacionModel->findByUsuarioId($userId);
 
-        // Simular zonaRutas para Leaflet Routing Machine
-        $zonaRutas = [];
-        if ($selectedRuta) {
-            $baseLat = floatval($selectedRuta['latitud']);
-            $baseLng = floatval($selectedRuta['longitud']);
-            $zonaRutas = [
-                ['latitud' => $baseLat + 0.001, 'longitud' => $baseLng + 0.001],
-                ['latitud' => $baseLat - 0.001, 'longitud' => $baseLng - 0.001],
-                ['latitud' => $baseLat + 0.002, 'longitud' => $baseLng - 0.001]
-            ];
-        }
-        
-        // Obtener noticias de reciclaje y anuncios
-        $noticias = $this->noticiaModel->getAllNoticias();
-        if (!is_array($noticias)) {
-            $noticias = [];
+            foreach ($ubicaciones as $u) {
+                $sub = $subMap[$u['ubicacion_id']] ?? null;
+                if (!$sub) {
+                    continue; // Ocultar ubicaciones que ya fueron dadas de baja
+                }
+                $rutas[] = [
+                    'id' => $u['ubicacion_id'],
+                    'suscripcion_id' => $sub ? (int)$sub['suscripcion_id'] : null,
+                    'ruta_id' => $sub ? (int)$sub['ruta_id'] : 1,
+                    'nombre' => $u['nombre_referencia'],
+                    'descripcion' => $u['descripcion_direccion'],
+                    'latitud' => $u['latitud'],
+                    'longitud' => $u['longitud'],
+                    'costo' => '10.00',
+                    'conductor_nombre' => 'SACH - Conductor Turno Mañana',
+                    'estado' => 'Activa',
+                    'zona_estado' => 'en_ruta'
+                ];
+            }
+
+            $rutaId = filter_input(INPUT_GET, 'ruta_id', FILTER_VALIDATE_INT);
+
+            if ($rutaId) {
+                foreach ($rutas as $r) {
+                    if (intval($r['id']) === $rutaId) {
+                        $selectedRuta = $r;
+                        break;
+                    }
+                }
+            }
+
+            if (!$selectedRuta && !empty($rutas)) {
+                $selectedRuta = $rutas[0];
+            }
+
+            // Simular zonaRutas para Leaflet Routing Machine
+            if ($selectedRuta) {
+                $baseLat = floatval($selectedRuta['latitud']);
+                $baseLng = floatval($selectedRuta['longitud']);
+                $zonaRutas = [
+                    ['latitud' => $baseLat + 0.001, 'longitud' => $baseLng + 0.001],
+                    ['latitud' => $baseLat - 0.001, 'longitud' => $baseLng - 0.001],
+                    ['latitud' => $baseLat + 0.002, 'longitud' => $baseLng - 0.001]
+                ];
+            }
+
+            // Obtener noticias de reciclaje y anuncios
+            $noticiasData = $this->noticiaModel->getAllNoticias();
+            if (is_array($noticiasData)) {
+                $noticias = $noticiasData;
+            }
+        } catch (Throwable $e) {
+            error_log('Error en DashboardController::index: ' . $e->getMessage());
+            $_SESSION['error'] = 'Ocurrió un error interno. Intente nuevamente.';
         }
 
         // Renderizar la vista
@@ -168,11 +172,11 @@ class DashboardController {
             }
 
         } catch (Throwable $e) {
+            error_log('Error en DashboardController::getTruckPosition: ' . $e->getMessage());
             http_response_code(500);
             echo json_encode([
                 'success' => false,
-                'error' => 'Error interno en el servidor.',
-                'message' => $e->getMessage()
+                'error' => 'Ocurrió un error interno. Intente nuevamente.'
             ]);
         }
     }

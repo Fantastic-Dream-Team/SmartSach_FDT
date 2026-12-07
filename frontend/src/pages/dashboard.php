@@ -270,12 +270,23 @@ if (substr($base, -1) !== '/') {
             var statusText = document.getElementById('status-text');
             var statusSubtext = document.getElementById('status-subtext');
 
+            function escapeHtmlPopup(str) {
+                if (str === null || str === undefined) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
             if (hasLocation && rutaId > 0) {
+                var houseName = <?= json_encode($selectedRuta ? (string)($selectedRuta['nombre'] ?? '') : '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
                 // Marcador del usuario
                 var userMarker = L.marker([userLat, userLon], {
                     icon: houseIcon
                 }).addTo(map);
-                userMarker.bindPopup("<b>Mi Casa</b><br><?= $selectedRuta ? htmlspecialchars($selectedRuta['nombre']) : '' ?>").openPopup();
+                userMarker.bindPopup("<b>Mi Casa</b><br>" + escapeHtmlPopup(houseName)).openPopup();
 
                 var truckMarker = null;
 

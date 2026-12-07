@@ -23,11 +23,11 @@ if (substr($base, -1) !== '/') {
             <select id="top_suscripcion_id" class="w-full p-2.5 rounded-xl border-2 border-surface-container bg-white text-sm font-medium focus:outline-none focus:border-primary transition-colors cursor-pointer" onchange="updateDashboard(this)">
                 <option value="" disabled selected>-- Elige una propiedad --</option>
                 <?php foreach ($todasLasSuscripciones as $sub): ?>
-                    <option value="<?= htmlspecialchars($sub['suscripcion_id']) ?>" 
-                            data-estado="<?= htmlspecialchars($sub['estado_pago']) ?>"
-                            data-monto="<?= $sub['monto_calculado'] ?>"
-                            data-nombre="<?= htmlspecialchars($sub['nombre_referencia'] ?? 'Ubicación') ?>">
-                        <?= htmlspecialchars($sub['nombre_referencia'] ?? 'Ubicación') ?> - $<?= number_format($sub['monto_calculado'], 2) ?>
+                    <option value="<?= htmlspecialchars((string)$sub['suscripcion_id'], ENT_QUOTES, 'UTF-8') ?>" 
+                            data-estado="<?= htmlspecialchars((string)$sub['estado_pago'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-monto="<?= htmlspecialchars((string)$sub['monto_calculado'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-nombre="<?= htmlspecialchars((string)($sub['nombre_referencia'] ?? 'Ubicación'), ENT_QUOTES, 'UTF-8') ?>">
+                        <?= htmlspecialchars((string)($sub['nombre_referencia'] ?? 'Ubicación'), ENT_QUOTES, 'UTF-8') ?> - $<?= number_format((float)$sub['monto_calculado'], 2) ?>
                     </option>
                 <?php endforeach; ?>
             </select>
@@ -173,18 +173,36 @@ if (substr($base, -1) !== '/') {
                             </tr>
                             <?php else: ?>
                             <?php foreach ($historial as $pago): ?>
+                            <?php
+                            $numFactura = 'FCT-' . date('Y', strtotime((string)$pago['fecha_pago'])) . '-' . str_pad((string)$pago['pago_id'], 4, '0', STR_PAD_LEFT);
+                            $montoFmt = number_format((float)$pago['monto'], 2);
+                            $metodoSafe = (string)($pago['metodo_pago'] ?? 'N/A');
+                            $dateStr = date('Ymd', strtotime((string)$pago['fecha_pago']));
+                            $fechaFmt = date('d/m/Y', strtotime((string)$pago['fecha_pago']));
+                            $nombreCasaLimpio = preg_replace('/[^a-zA-Z0-9_-]/', '', str_replace(' ', '', (string)($pago['nombre_casa'] ?? 'Casa'))) ?: 'Casa';
+                            ?>
                             <tr class="border-b border-surface-container/60 hover:bg-surface-container/30 transition-colors">
                                 <td class="py-4">
-                                    <div class="font-semibold text-on-surface">FCT-<?= date('Y', strtotime($pago['fecha_pago'])) ?>-<?= str_pad($pago['pago_id'], 4, '0', STR_PAD_LEFT) ?> (Servicio smartSACH)</div>
-                                    <div class="text-xs text-on-surface-variant mt-0.5">Generado: <?= date('d/m/Y', strtotime($pago['fecha_pago'])) ?></div>
+                                    <div class="font-semibold text-on-surface"><?= htmlspecialchars($numFactura, ENT_QUOTES, 'UTF-8') ?> (Servicio smartSACH)</div>
+                                    <div class="text-xs text-on-surface-variant mt-0.5">Generado: <?= htmlspecialchars($fechaFmt, ENT_QUOTES, 'UTF-8') ?></div>
                                 </td>
-                                <td class="py-4 text-center font-mono text-xs text-on-surface-variant">REF-<?= $pago['suscripcion_id'] ?></td>
+                                <td class="py-4 text-center font-mono text-xs text-on-surface-variant">REF-<?= (int)$pago['suscripcion_id'] ?></td>
                                 <td class="py-4 text-center">
                                     <span class="inline-block bg-green-100 text-[#00c46a] text-xs font-bold px-3 py-1 rounded-full">Pagado</span>
                                 </td>
-                                <td class="py-4 text-right font-bold text-on-surface">$<?= number_format($pago['monto'], 2) ?></td>
+                                <td class="py-4 text-right font-bold text-on-surface">$<?= htmlspecialchars($montoFmt, ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="py-4 text-right">
-                                    <button type="button" onclick="descargarFactura(<?= $pago['pago_id'] ?>, 'FCT-<?= date('Y', strtotime($pago['fecha_pago'])) ?>-<?= str_pad($pago['pago_id'], 4, '0', STR_PAD_LEFT) ?>', '<?= number_format($pago['monto'], 2) ?>', '<?= htmlspecialchars($pago['metodo_pago'] ?? 'N/A') ?>', '<?= date('Ymd', strtotime($pago['fecha_pago'])) ?>', '<?= $pago['suscripcion_id'] ?>', '<?= date('d/m/Y', strtotime($pago['fecha_pago'])) ?>', '<?= htmlspecialchars(str_replace(' ', '', $pago['nombre_casa'] ?? 'Casa')) ?>')" class="text-secondary hover:underline font-bold text-xs inline-flex items-center gap-1">
+                                    <button type="button"
+                                            onclick="descargarFacturaDesdeBoton(this)"
+                                            data-pago-id="<?= (int)$pago['pago_id'] ?>"
+                                            data-num-factura="<?= htmlspecialchars($numFactura, ENT_QUOTES, 'UTF-8') ?>"
+                                            data-monto="<?= htmlspecialchars($montoFmt, ENT_QUOTES, 'UTF-8') ?>"
+                                            data-metodo="<?= htmlspecialchars($metodoSafe, ENT_QUOTES, 'UTF-8') ?>"
+                                            data-date-str="<?= htmlspecialchars($dateStr, ENT_QUOTES, 'UTF-8') ?>"
+                                            data-sub-id="<?= (int)$pago['suscripcion_id'] ?>"
+                                            data-fecha-format="<?= htmlspecialchars($fechaFmt, ENT_QUOTES, 'UTF-8') ?>"
+                                            data-nombre-casa="<?= htmlspecialchars($nombreCasaLimpio, ENT_QUOTES, 'UTF-8') ?>"
+                                            class="text-secondary hover:underline font-bold text-xs inline-flex items-center gap-1">
                                         <span class="material-symbols-outlined text-sm">download</span> PDF
                                     </button>
                                 </td>
@@ -298,8 +316,37 @@ if (substr($base, -1) !== '/') {
         }
     }
 
+    function escapeHtmlPdf(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function descargarFacturaDesdeBoton(btn) {
+        descargarFactura(
+            btn.getAttribute('data-pago-id'),
+            btn.getAttribute('data-num-factura'),
+            btn.getAttribute('data-monto'),
+            btn.getAttribute('data-metodo'),
+            btn.getAttribute('data-date-str'),
+            btn.getAttribute('data-sub-id'),
+            btn.getAttribute('data-fecha-format'),
+            btn.getAttribute('data-nombre-casa') || 'Casa'
+        );
+    }
+
     function descargarFactura(pagoId, numFactura, monto, metodo, dateStr, subId, fechaFormat, nombreCasa = 'Casa') {
-        // Generar un div temporal
+        const safeNumFactura = escapeHtmlPdf(numFactura);
+        const safeFecha = escapeHtmlPdf(fechaFormat);
+        const safeMetodo = escapeHtmlPdf(String(metodo || 'N/A').replace('simulacion_', ''));
+        const safeSubId = escapeHtmlPdf(subId);
+        const safeMonto = escapeHtmlPdf(monto);
+
+        // Generar un div temporal con valores estrictamente sanitizados
         const div = document.createElement('div');
         div.style.padding = '40px';
         div.style.fontFamily = 'sans-serif';
@@ -313,15 +360,15 @@ if (substr($base, -1) !== '/') {
             <div style="margin-bottom: 30px;">
                 <h2 style="font-size: 20px; margin-bottom: 10px;">Detalles de la Factura</h2>
                 <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
-                    <tr><td style="padding: 8px 0; font-weight: bold; width: 40%;">Número de Factura:</td><td style="padding: 8px 0;">${numFactura}</td></tr>
-                    <tr><td style="padding: 8px 0; font-weight: bold;">Fecha de Pago:</td><td style="padding: 8px 0;">${fechaFormat}</td></tr>
-                    <tr><td style="padding: 8px 0; font-weight: bold;">Método de Pago:</td><td style="padding: 8px 0;">${metodo.replace('simulacion_', '')}</td></tr>
-                    <tr><td style="padding: 8px 0; font-weight: bold;">ID de Referencia (Ruta/Casa):</td><td style="padding: 8px 0;">REF-${subId}</td></tr>
+                    <tr><td style="padding: 8px 0; font-weight: bold; width: 40%;">Número de Factura:</td><td style="padding: 8px 0;">${safeNumFactura}</td></tr>
+                    <tr><td style="padding: 8px 0; font-weight: bold;">Fecha de Pago:</td><td style="padding: 8px 0;">${safeFecha}</td></tr>
+                    <tr><td style="padding: 8px 0; font-weight: bold;">Método de Pago:</td><td style="padding: 8px 0;">${safeMetodo}</td></tr>
+                    <tr><td style="padding: 8px 0; font-weight: bold;">ID de Referencia (Ruta/Casa):</td><td style="padding: 8px 0;">REF-${safeSubId}</td></tr>
                 </table>
             </div>
             <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin-top: 40px; text-align: right;">
                 <p style="margin: 0; font-size: 16px; color: #4b5563;">Monto Total Pagado:</p>
-                <p style="margin: 5px 0 0 0; font-size: 32px; font-weight: bold; color: #00c46a;">$${monto}</p>
+                <p style="margin: 5px 0 0 0; font-size: 32px; font-weight: bold; color: #00c46a;">$${safeMonto}</p>
             </div>
             <div style="margin-top: 50px; text-align: center; color: #6b7280; font-size: 12px;">
                 <p>Gracias por contribuir al medio ambiente manteniendo su cuenta al día.</p>
@@ -329,10 +376,10 @@ if (substr($base, -1) !== '/') {
             </div>
         `;
         
-        // El nombre del usuario está en la sesión, pero podemos sugerirlo.
-        // Dado que solo tenemos el ID del pago o podemos poner el nombre genérico
-        const userName = '<?= isset($_SESSION["user_nombre"]) ? preg_replace("/[^a-zA-Z0-9]/", "", $_SESSION["user_nombre"]) : "Usuario" ?>';
-        const fileName = `${dateStr}-${userName}-${nombreCasa}.pdf`;
+        const userName = <?= json_encode(isset($_SESSION['user_nombre']) ? (preg_replace('/[^a-zA-Z0-9]/', '', (string)$_SESSION['user_nombre']) ?: 'Usuario') : 'Usuario', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+        const safeCasaFile = String(nombreCasa || 'Casa').replace(/[^a-zA-Z0-9_-]/g, '') || 'Casa';
+        const safeDateFile = String(dateStr || '').replace(/[^0-9]/g, '');
+        const fileName = `${safeDateFile}-${userName}-${safeCasaFile}.pdf`;
 
         const opt = {
             margin:       1,

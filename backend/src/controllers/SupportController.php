@@ -22,11 +22,16 @@ class SupportController {
         }
 
         $userId = $_SESSION['user_id'];
-        $ubicaciones = $this->ubicacionModel->findByUsuarioId($userId);
-        
-        // Asumimos que los reportes a mostrar son los del usuario actual o públicos
-        // Para el cliente, mostramos sus propios reportes
-        $reportes = $this->reporteModel->findByUsuarioId($userId);
+        $ubicaciones = [];
+        $reportes = [];
+
+        try {
+            $ubicaciones = $this->ubicacionModel->findByUsuarioId($userId);
+            $reportes = $this->reporteModel->findByUsuarioId($userId);
+        } catch (Throwable $e) {
+            error_log('Error en SupportController::index: ' . $e->getMessage());
+            $_SESSION['error'] = 'Ocurrió un error interno. Intente nuevamente.';
+        }
 
         require_once __DIR__ . '/../../../frontend/src/pages/help.php';
     }
@@ -50,17 +55,17 @@ class SupportController {
 
             try {
                 if (empty($descripcion)) {
-                    throw new Exception("La descripción del problema es obligatoria.");
+                    throw new DomainException("La descripción del problema es obligatoria.");
                 }
                 
                 if (!$ubicacionId) {
-                    throw new Exception("Debe seleccionar una ubicación de servicio relacionada.");
+                    throw new DomainException("Debe seleccionar una ubicación de servicio relacionada.");
                 }
 
                 // Verificar en SQL que la ubicación pertenezca al usuario autenticado (anti-IDOR)
                 $ubicacion = $this->ubicacionModel->findByIdAndUsuarioId($ubicacionId, $userId);
                 if (!$ubicacion) {
-                    throw new Exception("Ubicación no encontrada o no autorizada.");
+                    throw new DomainException("Ubicación no encontrada o no autorizada.");
                 }
 
                 // Tipos permitidos por el esquema: 'no_paso_camion', 'mala_atencion', 'desperdicio_en_via', 'otro'
@@ -71,14 +76,19 @@ class SupportController {
 
                 $reportId = $this->reporteModel->create($userId, $ubicacionId, $tipoIncidencia, $descripcion);
                 if (!$reportId) {
-                    throw new Exception("Error al guardar el reporte.");
+                    throw new RuntimeException("Error al guardar el reporte.");
                 }
 
                 $_SESSION['success'] = "Reporte enviado exitosamente. Estaremos atendiendo su caso a la brevedad.";
                 header("Location: help");
                 exit;
-            } catch (Exception $e) {
+            } catch (DomainException $e) {
                 $_SESSION['error'] = $e->getMessage();
+                header("Location: help");
+                exit;
+            } catch (Throwable $e) {
+                error_log('Error en SupportController::submitReport: ' . $e->getMessage());
+                $_SESSION['error'] = "Ocurrió un error interno. Intente nuevamente.";
                 header("Location: help");
                 exit;
             }

@@ -125,9 +125,10 @@ class ConductorController {
             $clientes = $this->rutaModel->getClientesByRuta($rutaId);
             echo json_encode(['success' => true, 'clientes' => $clientes]);
             
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
+            error_log('Error en ConductorController::getClientesPorRuta: ' . $e->getMessage());
             http_response_code(500);
-            echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+            echo json_encode(['success' => false, 'error' => 'Ocurrió un error interno. Intente nuevamente.']);
         }
     }
 
@@ -238,12 +239,11 @@ class ConductorController {
             ]);
 
         } catch (Throwable $e) {
-            // Manejo robusto capturando cualquier Throwable
+            error_log('Error en ConductorController::updateLocation: ' . $e->getMessage());
             http_response_code(500);
             echo json_encode([
                 'success' => false,
-                'error' => 'Error interno en el servidor.',
-                'message' => $e->getMessage()
+                'error' => 'Ocurrió un error interno. Intente nuevamente.'
             ]);
         }
     }
