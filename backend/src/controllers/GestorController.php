@@ -1,13 +1,18 @@
 <?php
-require_once __DIR__ . '/../models/Usuario.php';
-require_once __DIR__ . '/../models/Ruta.php';
-require_once __DIR__ . '/../models/ReporteIncidencia.php';
-require_once __DIR__ . '/../models/UbicacionServicio.php';
-require_once __DIR__ . '/../models/Suscripcion.php';
-require_once __DIR__ . '/../models/CamionRastreo.php';
-require_once __DIR__ . '/../models/Noticia.php';
-require_once __DIR__ . '/../models/Notificacion.php';
-require_once __DIR__ . '/../helpers/Csrf.php';
+namespace App\Controllers;
+
+use App\Helpers\Csrf;
+use App\Models\CamionRastreo;
+use App\Models\Noticia;
+use App\Models\Notificacion;
+use App\Models\ReporteIncidencia;
+use App\Models\Ruta;
+use App\Models\Suscripcion;
+use App\Models\UbicacionServicio;
+use App\Models\Usuario;
+use DomainException;
+use RuntimeException;
+use Throwable;
 
 class GestorController {
     private $usuarioModel;

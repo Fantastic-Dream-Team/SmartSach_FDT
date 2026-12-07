@@ -1,7 +1,12 @@
 <?php
-require_once __DIR__ . '/../models/ReporteIncidencia.php';
-require_once __DIR__ . '/../models/UbicacionServicio.php';
-require_once __DIR__ . '/../helpers/Csrf.php';
+namespace App\Controllers;
+
+use App\Helpers\Csrf;
+use App\Models\ReporteIncidencia;
+use App\Models\UbicacionServicio;
+use DomainException;
+use RuntimeException;
+use Throwable;
 
 class SupportController {
     private $reporteModel;
@@ -24,16 +29,38 @@ class SupportController {
         $userId = $_SESSION['user_id'];
         $ubicaciones = [];
         $reportes = [];
+        $notifRepliesCount = 0;
 
         try {
             $ubicaciones = $this->ubicacionModel->findByUsuarioId($userId);
             $reportes = $this->reporteModel->findByUsuarioId($userId);
+            $notifRepliesCount = $this->reporteModel->getUnreadRepliesCount($userId);
         } catch (Throwable $e) {
             error_log('Error en SupportController::index: ' . $e->getMessage());
             $_SESSION['error'] = 'Ocurrió un error interno. Intente nuevamente.';
         }
 
         require_once __DIR__ . '/../../../frontend/src/pages/help.php';
+    }
+
+    /**
+     * Endpoint API JSON para consultar notificaciones de incidencias no leídas del cliente.
+     */
+    public function notifications() {
+        header('Content-Type: application/json');
+        if (!isset($_SESSION['user_id']) || ($_SESSION['user_rol'] ?? '') !== 'cliente') {
+            http_response_code(401);
+            echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
+            return;
+        }
+        try {
+            $unread = $this->reporteModel->getUnreadRepliesCount((int)$_SESSION['user_id']);
+            echo json_encode(['status' => 'success', 'unread_count' => $unread]);
+        } catch (Throwable $e) {
+            error_log('Error en SupportController::notifications: ' . $e->getMessage());
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'message' => 'Ocurrió un error interno. Intente nuevamente.']);
+        }
     }
 
     /**

@@ -1,4 +1,6 @@
 <?php
+use App\Helpers\Csrf;
+
 require_once __DIR__ . '/../components/header.php';
 
 // Determinar ruta base para enlaces

@@ -5,15 +5,8 @@ if (substr($base, -1) !== '/') {
     $base .= '/';
 }
 
-// Consultar contadores si el usuario es cliente
-$notifReportesCount = 0;
-$notifRepliesCount = 0;
-if (isset($_SESSION['user_id']) && $_SESSION['user_rol'] === 'cliente') {
-    require_once ROOT_PATH . '/backend/src/models/Reporte.php';
-    $headerReporteModel = new Reporte();
-    $notifReportesCount = $headerReporteModel->getReportesCountByUsuario($_SESSION['user_id']);
-    $notifRepliesCount = $headerReporteModel->getUnreadRepliesCount($_SESSION['user_id']);
-}
+// Contador de notificaciones provisto por los controladores (sin consultas en vista)
+$notifRepliesCount = (int)($notifRepliesCount ?? 0);
 ?>
 <!DOCTYPE html>
 <html class="light" lang="es">

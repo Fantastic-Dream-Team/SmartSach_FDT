@@ -1,11 +1,12 @@
 <?php
+use App\Helpers\Csrf;
 
 /** @var array $user */
 /** @var array $ubicaciones */
-/** @var array $rutasDisponibles */ // <-- NUEVO
+/** @var array $rutasDisponibles */
+/** @var int $totalReportes */
 
 require_once __DIR__ . '/../components/header.php';
-require_once __DIR__ . '/../../../backend/src/models/ReporteIncidencia.php';
 
 // Determinar ruta base para enlaces
 $base = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME']));
@@ -13,9 +14,7 @@ if (substr($base, -1) !== '/') {
     $base .= '/';
 }
 
-// Obtener contadores
-$reporteModelHelper = new ReporteIncidencia();
-$totalReportes = count($reporteModelHelper->findByUsuarioId($user['usuario_id']));
+$totalReportes = (int)($totalReportes ?? 0);
 
 $avatarUrl = 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png'; // Avatar por defecto
 

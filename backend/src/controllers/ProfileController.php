@@ -1,19 +1,27 @@
 <?php
-require_once __DIR__ . '/../models/Usuario.php';
-require_once __DIR__ . '/../models/UbicacionServicio.php';
-require_once __DIR__ . '/../models/Suscripcion.php';
-require_once __DIR__ . '/../models/Ruta.php'; // <-- AGREGADO
-require_once __DIR__ . '/../helpers/Csrf.php';
+namespace App\Controllers;
+
+use App\Helpers\Csrf;
+use App\Models\ReporteIncidencia;
+use App\Models\Ruta;
+use App\Models\Suscripcion;
+use App\Models\UbicacionServicio;
+use App\Models\Usuario;
+use DomainException;
+use RuntimeException;
+use Throwable;
 
 class ProfileController {
     private $usuarioModel;
     private $ubicacionModel;
-    private $rutaModel; // <-- AGREGADO
+    private $rutaModel;
+    private $reporteModel;
 
     public function __construct() {
         $this->usuarioModel = new Usuario();
         $this->ubicacionModel = new UbicacionServicio();
-        $this->rutaModel = new Ruta(); // <-- AGREGADO
+        $this->rutaModel = new Ruta();
+        $this->reporteModel = new ReporteIncidencia();
     }
 
     /**
@@ -29,9 +37,13 @@ class ProfileController {
         $ubicaciones = [];
         $rutasDisponibles = [];
         $zonas = [];
+        $totalReportes = 0;
+        $notifRepliesCount = 0;
 
         try {
             $user = $this->usuarioModel->findById($userId);
+            $totalReportes = $this->reporteModel->getTotalCountByUsuario($userId);
+            $notifRepliesCount = $this->reporteModel->getUnreadRepliesCount($userId);
 
             if (!$user) {
                 $user = [

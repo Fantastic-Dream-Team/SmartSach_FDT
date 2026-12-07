@@ -1,4 +1,5 @@
 <?php
+namespace App\Helpers;
 
 /**
  * Helper simple de protección CSRF basado en sesión.

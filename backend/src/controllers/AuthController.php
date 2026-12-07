@@ -1,6 +1,9 @@
 <?php
-require_once __DIR__ . '/../models/Usuario.php';
-require_once __DIR__ . '/../helpers/Csrf.php';
+namespace App\Controllers;
+
+use App\Helpers\Csrf;
+use App\Models\Usuario;
+use Exception;
 
 class AuthController {
     private $usuarioModel;

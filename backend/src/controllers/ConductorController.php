@@ -1,8 +1,13 @@
 <?php
-require_once __DIR__ . '/../models/Usuario.php';
-require_once __DIR__ . '/../models/Ruta.php';
-require_once __DIR__ . '/../models/UbicacionServicio.php';
-require_once __DIR__ . '/../models/CamionRastreo.php';
+namespace App\Controllers;
+
+use App\Config\Database;
+use App\Models\CamionRastreo;
+use App\Models\Ruta;
+use App\Models\UbicacionServicio;
+use App\Models\Usuario;
+use Exception;
+use Throwable;
 
 class ConductorController {
     private $usuarioModel;

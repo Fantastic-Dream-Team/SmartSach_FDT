@@ -1,8 +1,7 @@
 <?php
-require_once __DIR__ . '/../components/header.php';
-require_once ROOT_PATH . '/backend/src/models/ReporteIncidencia.php';
+use App\Helpers\Csrf;
 
-$reporteModelHelper = new ReporteIncidencia();
+require_once __DIR__ . '/../components/header.php';
 
 $base = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME']));
 if (substr($base, -1) !== '/') {

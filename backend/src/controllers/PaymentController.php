@@ -1,16 +1,22 @@
 <?php
-require_once __DIR__ . '/../models/Pago.php';
-require_once __DIR__ . '/../models/Suscripcion.php';
-require_once __DIR__ . '/../../config/database.php';
-require_once __DIR__ . '/../helpers/Csrf.php';
+namespace App\Controllers;
+
+use App\Helpers\Csrf;
+use App\Models\Pago;
+use App\Models\ReporteIncidencia;
+use App\Models\Suscripcion;
+use DomainException;
+use Throwable;
 
 class PaymentController {
     private $pagoModel;
     private $suscripcionModel;
+    private $reporteModel;
 
     public function __construct() {
         $this->pagoModel = new Pago();
         $this->suscripcionModel = new Suscripcion();
+        $this->reporteModel = new ReporteIncidencia();
     }
 
     /**
@@ -28,8 +34,10 @@ class PaymentController {
         $suscripcionesMorosas = [];
         $todasLasSuscripciones = [];
         $totalDeuda = 0.0;
+        $notifRepliesCount = 0;
 
         try {
+            $notifRepliesCount = $this->reporteModel->getUnreadRepliesCount($userId);
             $historial = $this->pagoModel->findByUsuarioId($userId);
             $suscripciones = $this->suscripcionModel->findByUsuarioId($userId);
 

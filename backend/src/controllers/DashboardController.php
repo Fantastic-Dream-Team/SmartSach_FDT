@@ -1,18 +1,25 @@
 <?php
-require_once __DIR__ . '/../models/UbicacionServicio.php';
-require_once __DIR__ . '/../models/Suscripcion.php';
-require_once __DIR__ . '/../models/Noticia.php';
-require_once __DIR__ . '/../helpers/Csrf.php';
+namespace App\Controllers;
+
+use App\Helpers\Csrf;
+use App\Models\CamionRastreo;
+use App\Models\Noticia;
+use App\Models\ReporteIncidencia;
+use App\Models\Suscripcion;
+use App\Models\UbicacionServicio;
+use Throwable;
 
 class DashboardController {
     private $ubicacionModel;
     private $suscripcionModel;
     private $noticiaModel;
+    private $reporteModel;
 
     public function __construct() {
         $this->ubicacionModel = new UbicacionServicio();
         $this->suscripcionModel = new Suscripcion();
         $this->noticiaModel = new Noticia();
+        $this->reporteModel = new ReporteIncidencia();
     }
 
     /**
@@ -31,8 +38,11 @@ class DashboardController {
         $saldoPendiente = 0.00;
         $zonaRutas = [];
         $noticias = [];
+        $notifRepliesCount = 0;
 
         try {
+            $notifRepliesCount = $this->reporteModel->getUnreadRepliesCount($userId);
+
             // Obtener suscripciones para mapear el ruta_id correspondiente y el estado de cuenta
             $suscripciones = $this->suscripcionModel->findByUsuarioId($userId);
             $subMap = [];
@@ -139,7 +149,6 @@ class DashboardController {
             }
             $rutaId = (int)$rutaId;
 
-            require_once __DIR__ . '/../models/CamionRastreo.php';
             $camionModel = new CamionRastreo();
             $posicion = $camionModel->findByRutaId($rutaId);
 

@@ -6,5 +6,9 @@ $vendorDir = dirname(__DIR__);
 $baseDir = dirname($vendorDir);
 
 return array(
+    'App\\Models\\' => array($baseDir . '/backend/src/models'),
+    'App\\Helpers\\' => array($baseDir . '/backend/src/helpers'),
+    'App\\Controllers\\' => array($baseDir . '/backend/src/controllers'),
+    'App\\Config\\' => array($baseDir . '/backend/config'),
     'App\\' => array($baseDir . '/backend/src'),
 );

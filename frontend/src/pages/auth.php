@@ -1,4 +1,6 @@
 <?php
+use App\Helpers\Csrf;
+
 // Obtener acción por defecto para mostrar login o registro
 $action = $_GET['action'] ?? 'login';
 $showRegister = ($action === 'register');

@@ -1,7 +1,21 @@
 <?php
 /**
- * Enrutador Central de Smartsach.
+ * Enrutador Central de Smartsach (PSR-4).
  */
+
+use App\Controllers\AuthController;
+use App\Controllers\ConductorController;
+use App\Controllers\DashboardController;
+use App\Controllers\GestorController;
+use App\Controllers\PaymentController;
+use App\Controllers\ProfileController;
+use App\Controllers\SupportController;
+use App\Models\ReporteIncidencia;
+
+if (!defined('ROOT_PATH')) {
+    define('ROOT_PATH', realpath(__DIR__ . '/../../..'));
+}
+require_once ROOT_PATH . '/vendor/autoload.php';
 
 // Configuración segura de cookies de sesión considerando el proxy inverso de Railway
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
@@ -22,21 +36,18 @@ session_set_cookie_params([
 // Iniciar sesión
 session_start();
 
-require_once __DIR__ . '/../../config/database.php';
-require_once __DIR__ . '/../helpers/Csrf.php';
-
 // Enrutador inteligente
-$request_uri = $_SERVER['REQUEST_URI'];
-$base_path = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME']));
+$request_uri = $_SERVER['REQUEST_URI'] ?? '/';
+$base_path = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
 
-if (substr($request_uri, 0, strlen($base_path)) === $base_path) {
+if ($base_path !== '/' && substr($request_uri, 0, strlen($base_path)) === $base_path) {
     $route = substr($request_uri, strlen($base_path));
 } else {
     $route = $request_uri;
 }
 
 // Limpiar la ruta para remover parámetros query (e.g. ?action=login)
-$route = parse_url($route, PHP_URL_PATH);
+$route = parse_url($route, PHP_URL_PATH) ?: '/';
 
 // Normalizar la ruta final
 if ($route === '' || $route === '/' || $route === '/index.php') {
@@ -61,14 +72,22 @@ switch ($route) {
     // ==========================================
     case '/':
     case '/home':
-        require_once __DIR__ . '/../../../frontend/src/pages/home.php';
+        $notifRepliesCount = 0;
+        if (isset($_SESSION['user_id']) && ($_SESSION['user_rol'] ?? '') === 'cliente') {
+            try {
+                $reporteModel = new ReporteIncidencia();
+                $notifRepliesCount = $reporteModel->getUnreadRepliesCount((int)$_SESSION['user_id']);
+            } catch (\Throwable $e) {
+                error_log('Error al cargar contador en /home: ' . $e->getMessage());
+            }
+        }
+        require_once ROOT_PATH . '/frontend/src/pages/home.php';
         break;
 
     // ==========================================
     // AUTENTICACIÓN
     // ==========================================
     case '/auth':
-        require_once __DIR__ . '/../controllers/AuthController.php';
         $controller = new AuthController();
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $action = $_GET['action'] ?? '';
@@ -78,12 +97,11 @@ switch ($route) {
                 $controller->login();
             }
         } else {
-            require_once __DIR__ . '/../../../frontend/src/pages/auth.php';
+            require_once ROOT_PATH . '/frontend/src/pages/auth.php';
         }
         break;
 
     case '/logout':
-        require_once __DIR__ . '/../controllers/AuthController.php';
         $controller = new AuthController();
         $controller->logout();
         break;
@@ -94,15 +112,12 @@ switch ($route) {
     case '/dashboard':
         $rol = $_SESSION['user_rol'] ?? 'cliente';
         if ($rol === 'gestor') {
-            require_once __DIR__ . '/../controllers/GestorController.php';
             $controller = new GestorController();
             $controller->dashboard();
         } elseif ($rol === 'conductor') {
-            require_once __DIR__ . '/../controllers/ConductorController.php';
             $controller = new ConductorController();
             $controller->dashboard();
         } else {
-            require_once __DIR__ . '/../controllers/DashboardController.php';
             $controller = new DashboardController();
             $controller->index();
         }
@@ -112,7 +127,6 @@ switch ($route) {
     // DASHBOARD DEL CONDUCTOR (RUTAS ESPECÍFICAS)
     // ==========================================
     case '/conductor/dashboard':
-        require_once __DIR__ . '/../controllers/ConductorController.php';
         $controller = new ConductorController();
         $controller->dashboard();
         break;
@@ -121,7 +135,6 @@ switch ($route) {
     // PERFIL DEL CONDUCTOR
     // ==========================================
     case '/conductor/profile':
-        require_once __DIR__ . '/../controllers/ConductorController.php';
         $controller = new ConductorController();
         $controller->profile();
         break;
@@ -130,25 +143,21 @@ switch ($route) {
     // API PARA CONDUCTOR (ENDPOINTS)
     // ==========================================
     case '/api/conductor/clientes':
-        require_once __DIR__ . '/../controllers/ConductorController.php';
         $controller = new ConductorController();
         $controller->getClientesPorRuta();
         break;
 
     case '/api/track':
-        require_once __DIR__ . '/../controllers/ConductorController.php';
         $controller = new ConductorController();
         $controller->updateLocation();
         break;
 
     case '/api/get_truck_position':
-        require_once __DIR__ . '/../controllers/DashboardController.php';
         $controller = new DashboardController();
         $controller->getTruckPosition();
         break;
 
     case '/api/cliente/cancelar_suscripcion':
-        require_once __DIR__ . '/../controllers/DashboardController.php';
         $controller = new DashboardController();
         $controller->cancelSubscription();
         break;
@@ -162,7 +171,6 @@ switch ($route) {
             header("Location: dashboard");
             exit;
         }
-        require_once __DIR__ . '/../controllers/PaymentController.php';
         $controller = new PaymentController();
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $controller->pay();
@@ -172,20 +180,17 @@ switch ($route) {
         break;
 
     // ==========================================
-    // PERFIL (CLIENTE Y GESTOR)
+    // PERFIL (CLIENTE, CONDUCTOR Y GESTOR)
     // ==========================================
     case '/profile':
         $rol = $_SESSION['user_rol'] ?? 'cliente';
         if ($rol === 'gestor') {
-            require_once __DIR__ . '/../controllers/GestorController.php';
             $controller = new GestorController();
             $controller->profile();
         } elseif ($rol === 'conductor') {
-            require_once __DIR__ . '/../controllers/ConductorController.php';
             $controller = new ConductorController();
             $controller->profile();
         } else {
-            require_once __DIR__ . '/../controllers/ProfileController.php';
             $controller = new ProfileController();
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $action = $_GET['action'] ?? '';
@@ -207,14 +212,12 @@ switch ($route) {
     case '/report':
         $rol = $_SESSION['user_rol'] ?? 'cliente';
         if ($rol === 'gestor') {
-            require_once __DIR__ . '/../controllers/GestorController.php';
             $controller = new GestorController();
             $controller->reportes();
         } elseif ($rol === 'conductor') {
             header("Location: dashboard");
             exit;
         } else {
-            require_once __DIR__ . '/../controllers/SupportController.php';
             $controller = new SupportController();
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $controller->submitReport();
@@ -228,22 +231,8 @@ switch ($route) {
     // NOTIFICACIONES (API)
     // ==========================================
     case '/notifications':
-        header('Content-Type: application/json');
-        if (!isset($_SESSION['user_id']) || $_SESSION['user_rol'] !== 'cliente') {
-            http_response_code(401);
-            echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
-            exit;
-        }
-        try {
-            require_once __DIR__ . '/../models/Reporte.php';
-            $reporteModel = new Reporte();
-            $unread = $reporteModel->getUnreadRepliesCount($_SESSION['user_id']);
-            echo json_encode(['status' => 'success', 'unread_count' => $unread]);
-        } catch (Throwable $e) {
-            error_log('Error en /notifications: ' . $e->getMessage());
-            http_response_code(500);
-            echo json_encode(['status' => 'error', 'message' => 'Ocurrió un error interno. Intente nuevamente.']);
-        }
+        $controller = new SupportController();
+        $controller->notifications();
         exit;
 
     // ==========================================
@@ -255,7 +244,6 @@ switch ($route) {
             header("Location: dashboard");
             exit;
         }
-        require_once __DIR__ . '/../controllers/GestorController.php';
         $controller = new GestorController();
         $controller->noticias();
         break;
@@ -264,7 +252,6 @@ switch ($route) {
     // RUTA NO ENCONTRADA
     // ==========================================
     default:
-        // Redirigir a Home en caso de ruta no encontrada
         header("Location: ./");
         exit;
 }

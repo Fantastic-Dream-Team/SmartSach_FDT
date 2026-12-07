@@ -1,0 +1,19 @@
+<IfModule mod_negotiation.c>
+    Options -MultiViews -Indexes
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Preservar cabeceras de autorización (JWT / Bearer)
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Servir archivos y directorios estáticos reales (/assets/...) directamente sin pasar por PHP
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Redirigir todas las rutas limpias (/auth, /dashboard, /api/...) al Front Controller
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>
