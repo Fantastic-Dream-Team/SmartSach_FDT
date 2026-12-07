@@ -156,6 +156,7 @@ $loadLeafletRouting = !empty($loadLeafletRouting);
                     <?php elseif ($rol === 'conductor'): ?>
                         <a href="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>dashboard" class="<?= $navClass(['/dashboard', '/conductor/dashboard']) ?>">Mi Ruta</a>
                         <a href="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>conductor/clientes" class="<?= $navClass(['/conductor/clientes']) ?>">Clientes</a>
+                        <a href="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>conductor/avisos" class="<?= $navClass(['/conductor/avisos']) ?>">Avisos y Bitácora</a>
                         <a href="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>profile" class="<?= $navClass(['/profile', '/conductor/profile']) ?>">Mi Perfil</a>
                     <?php endif; ?>
 
@@ -201,6 +202,7 @@ $loadLeafletRouting = !empty($loadLeafletRouting);
                 <?php elseif ($rol === 'conductor'): ?>
                     <a href="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>dashboard" class="<?= $mobileNavClass(['/dashboard', '/conductor/dashboard']) ?>">Mi Ruta</a>
                     <a href="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>conductor/clientes" class="<?= $mobileNavClass(['/conductor/clientes']) ?>">Clientes</a>
+                    <a href="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>conductor/avisos" class="<?= $mobileNavClass(['/conductor/avisos']) ?>">Avisos y Bitácora</a>
                     <a href="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>profile" class="<?= $mobileNavClass(['/profile', '/conductor/profile']) ?>">Mi Perfil</a>
                 <?php endif; ?>
             <?php else: ?>
