@@ -2,9 +2,9 @@
 use App\Helpers\Csrf;
 
 /** @var array $user */
-/** @var array $ubicaciones */
-/** @var array $rutasDisponibles */
-/** @var int $totalReportes */
+/** @var array|null $ubicaciones */
+/** @var array|null $rutasDisponibles */
+/** @var int|null $totalReportes */
 
 $loadLeaflet = true;
 require_once __DIR__ . '/../components/header.php';

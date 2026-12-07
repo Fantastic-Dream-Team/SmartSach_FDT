@@ -1,16 +1,23 @@
 <?php
+/** @var array<int, array<string, mixed>>|null $rutasDisponibles */
+/** @var array<string, mixed>|null $selectedRuta */
+/** @var array<int, array<string, mixed>>|null $clientes */
+/** @var int|null $rutaId */
+
+$rutasDisponibles = $rutasDisponibles ?? [];
+$selectedRuta = $selectedRuta ?? null;
+$clientes = $clientes ?? [];
+$rutaId = $rutaId ?? null;
+
 $loadLeaflet = true;
 $loadLeafletRouting = true;
 require_once __DIR__ . '/../components/header.php';
 
 // Determinar ruta base para enlaces
-$base = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME']));
+$base = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
 if (substr($base, -1) !== '/') {
     $base .= '/';
 }
-
-// Variables disponibles desde el controlador:
-// $rutasDisponibles, $selectedRuta, $clientes, $rutaId
 ?>
 
 <!-- Leaflet.markercluster para agrupar casas con coordenadas idénticas -->

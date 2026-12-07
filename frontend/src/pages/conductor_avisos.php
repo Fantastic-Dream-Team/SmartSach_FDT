@@ -1,11 +1,11 @@
 <?php
 use App\Helpers\Csrf;
 
-/** @var array $notificaciones */
-/** @var int $noLeidasCount */
-/** @var array $noticias */
-/** @var array $historialTurnos */
-/** @var int $turnosMes */
+/** @var array|null $notificaciones */
+/** @var int|null $noLeidasCount */
+/** @var array|null $noticias */
+/** @var array|null $historialTurnos */
+/** @var int|null $turnosMes */
 /** @var array|null $turnoActivo */
 /** @var array|null $ultimoTurno */
 

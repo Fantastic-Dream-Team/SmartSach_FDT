@@ -1,11 +1,11 @@
 <?php
-/** @var array $rutasDisponibles */
-/** @var array $clientes */
+/** @var array|null $rutasDisponibles */
+/** @var array|null $clientes */
 /** @var array|null $selectedRuta */
 /** @var int|null $rutaId */
-/** @var int $totalClientes */
-/** @var int $clientesAlDia */
-/** @var int $clientesMorosos */
+/** @var int|null $totalClientes */
+/** @var int|null $clientesAlDia */
+/** @var int|null $clientesMorosos */
 
 require_once __DIR__ . '/../components/header.php';
 

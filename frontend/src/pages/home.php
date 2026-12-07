@@ -1,5 +1,11 @@
 <?php
 require_once __DIR__ . '/../components/header.php';
+
+// Determinar ruta base para enlaces
+$base = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
+if (substr($base, -1) !== '/') {
+    $base .= '/';
+}
 ?>
 
 <!-- Hero Section -->
