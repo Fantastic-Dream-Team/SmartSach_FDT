@@ -8,6 +8,10 @@
     },
     "autoload": {
         "psr-4": {
+            "App\\Controllers\\": "backend/src/controllers/",
+            "App\\Models\\": "backend/src/models/",
+            "App\\Helpers\\": "backend/src/helpers/",
+            "App\\Config\\": "backend/config/",
             "App\\": "backend/src/"
         }
     }

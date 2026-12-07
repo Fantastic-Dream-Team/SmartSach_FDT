@@ -1,5 +1,8 @@
 <?php
-require_once __DIR__ . '/../../config/database.php';
+namespace App\Models;
+
+use App\Config\Database;
+use PDOException;
 
 class Noticia {
     private $db;
@@ -13,14 +16,18 @@ class Noticia {
      */
     public function getAllNoticias() {
         try {
-            $sql = "SELECT n.*, u.nombre as autor_nombre 
+            $sql = "SELECT n.*, 
+                           (u.nombre || ' ' || COALESCE(u.apellido, '')) AS autor_nombre,
+                           r.nombre_ruta
                     FROM public.noticias n
-                    LEFT JOIN public.usuarios u ON n.autor_id = u.usuario_id
+                    LEFT JOIN public.usuarios u ON n.creado_por = u.usuario_id
+                    LEFT JOIN public.rutas r ON n.ruta_id = r.ruta_id
                     ORDER BY n.fecha_publicacion DESC";
             $stmt = $this->db->prepare($sql);
             $stmt->execute();
             return $stmt->fetchAll() ?: [];
         } catch (PDOException $e) {
+            error_log('Error en Noticia::getAllNoticias: ' . $e->getMessage());
             return [];
         }
     }
@@ -28,19 +35,45 @@ class Noticia {
     /**
      * Crea una nueva noticia en el sistema.
      */
-    public function create($titulo, $contenido, $autorId) {
+    public function create($titulo, $contenido, $creadoPor, $rutaId = null) {
         try {
-            $sql = "INSERT INTO public.noticias (titulo, contenido, autor_id) 
-                    VALUES (:titulo, :contenido, :autor_id) RETURNING id";
+            $sql = "INSERT INTO public.noticias (titulo, contenido, creado_por, ruta_id) 
+                    VALUES (:titulo, :contenido, :creado_por, :ruta_id) RETURNING noticia_id";
             $stmt = $this->db->prepare($sql);
             $stmt->execute([
                 'titulo' => $titulo,
                 'contenido' => $contenido,
-                'autor_id' => $autorId
+                'creado_por' => $creadoPor,
+                'ruta_id' => $rutaId ?: null
             ]);
             $result = $stmt->fetch();
-            return $result ? $result['id'] : false;
+            return $result ? $result['noticia_id'] : false;
         } catch (PDOException $e) {
+            error_log('Error en Noticia::create: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Actualiza una noticia existente.
+     */
+    public function update($noticiaId, $titulo, $contenido, $rutaId = null) {
+        try {
+            $sql = "UPDATE public.noticias
+                    SET titulo = :titulo,
+                        contenido = :contenido,
+                        ruta_id = :ruta_id
+                    WHERE noticia_id = :noticia_id";
+            $stmt = $this->db->prepare($sql);
+            $executed = $stmt->execute([
+                'titulo' => $titulo,
+                'contenido' => $contenido,
+                'ruta_id' => $rutaId ?: null,
+                'noticia_id' => $noticiaId
+            ]);
+            return $executed && $stmt->rowCount() > 0;
+        } catch (PDOException $e) {
+            error_log('Error en Noticia::update: ' . $e->getMessage());
             return false;
         }
     }
@@ -48,12 +81,14 @@ class Noticia {
     /**
      * Elimina una noticia del sistema.
      */
-    public function delete($id) {
+    public function delete($noticiaId) {
         try {
-            $sql = "DELETE FROM public.noticias WHERE id = :id";
+            $sql = "DELETE FROM public.noticias WHERE noticia_id = :noticia_id";
             $stmt = $this->db->prepare($sql);
-            return $stmt->execute(['id' => $id]);
+            $executed = $stmt->execute(['noticia_id' => $noticiaId]);
+            return $executed && $stmt->rowCount() > 0;
         } catch (PDOException $e) {
+            error_log('Error en Noticia::delete: ' . $e->getMessage());
             return false;
         }
     }

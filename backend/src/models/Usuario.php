@@ -1,5 +1,7 @@
 <?php
-require_once __DIR__ . '/../../config/database.php';
+namespace App\Models;
+
+use App\Config\Database;
 
 class Usuario {
     private $db;
@@ -39,6 +41,28 @@ class Usuario {
     }
 
     /**
+     * Busca usuarios por su rol (insensible a mayúsculas/minúsculas).
+     */
+    public function findByRol($rol) {
+        $sql = "SELECT * FROM public.usuarios WHERE LOWER(rol) = LOWER(:rol) ORDER BY nombre ASC";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute(['rol' => $rol]);
+        return $stmt->fetchAll() ?: [];
+    }
+
+    /**
+     * Actualiza el rol asignado a un usuario.
+     */
+    public function updateRol($id, $rol) {
+        $sql = "UPDATE public.usuarios SET rol = :rol WHERE usuario_id = :id";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([
+            'rol' => $rol,
+            'id' => $id
+        ]);
+    }
+
+    /**
      * Actualiza los datos del perfil de usuario.
      */
     public function updateProfile($id, $nombre, $apellido, $telefono, $direccion) {
@@ -58,5 +82,17 @@ class Usuario {
         
         $stmt = $this->db->prepare($sql);
         return $stmt->execute($params);
+    }
+
+    /**
+     * Actualiza el estado de verificación de un usuario.
+     */
+    public function updateVerificationStatus($id, $estado) {
+        $sql = "UPDATE public.usuarios SET estado_verificacion = :estado WHERE usuario_id = :id";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([
+            'estado' => $estado,
+            'id' => $id
+        ]);
     }
 }

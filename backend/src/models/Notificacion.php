@@ -1,5 +1,7 @@
 <?php
-require_once __DIR__ . '/../../config/database.php';
+namespace App\Models;
+
+use App\Config\Database;
 
 class Notificacion {
     private $db;
@@ -29,6 +31,22 @@ class Notificacion {
         $sql = "UPDATE public.notificaciones SET leido = TRUE WHERE notificacion_id = :id";
         $stmt = $this->db->prepare($sql);
         return $stmt->execute(['id' => $id]);
+    }
+
+    /**
+     * Marca una notificación como leída verificando propiedad del usuario (anti-IDOR).
+     */
+    public function markAsReadForUsuario(int $id, int $usuarioId): bool {
+        $sql = "UPDATE public.notificaciones
+                SET leido = TRUE
+                WHERE notificacion_id = :id
+                  AND usuario_id = :usuario_id";
+        $stmt = $this->db->prepare($sql);
+        $executed = $stmt->execute([
+            'id' => $id,
+            'usuario_id' => $usuarioId
+        ]);
+        return $executed && $stmt->rowCount() > 0;
     }
     
     /**

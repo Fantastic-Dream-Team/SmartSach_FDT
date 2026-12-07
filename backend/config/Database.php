@@ -1,4 +1,9 @@
 <?php
+namespace App\Config;
+
+use Exception;
+use PDO;
+
 /**
  * Configuración de la base de datos y conexión PDO a Supabase (PostgreSQL) en Railway.
  * Utiliza variables de entorno estrictamente.

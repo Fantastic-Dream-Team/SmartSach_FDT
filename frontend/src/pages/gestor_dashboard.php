@@ -1,4 +1,5 @@
 <?php
+$loadLeaflet = true;
 require_once __DIR__ . '/../components/header.php';
 
 // Determinar ruta base para enlaces
@@ -7,22 +8,38 @@ if (substr($base, -1) !== '/') {
     $base .= '/';
 }
 
-// Obtener estadísticas de zonas activas
-$zonasActivas = [];
-$totalCasas = count($routes);
-$casasEnZonasActivas = 0;
+$rutas = $rutas ?? [];
+$paradas = $paradas ?? [];
+$camiones = $camiones ?? [];
 
-foreach ($routes as $r) {
-    if ($r['zona_estado'] === 'en_ruta') {
-        $casasEnZonasActivas++;
-        $zId = $r['zona_id'];
-        if (!isset($zonasActivas[$zId])) {
-            $zonasActivas[$zId] = [
-                'nombre' => $r['nombre_zona'],
-                'casas' => []
+// Agrupar rutas activas y contabilizar sus paradas
+$rutasActivas = [];
+foreach ($rutas as $rt) {
+    if (($rt['estado_ruta'] ?? '') === 'activa') {
+        $rId = (int)$rt['ruta_id'];
+        $rutasActivas[$rId] = [
+            'nombre' => $rt['nombre_ruta'] ?? 'Ruta #' . $rId,
+            'sector' => $rt['zona_sector'] ?? '',
+            'paradas_count' => 0
+        ];
+    }
+}
+
+$totalCasas = count($paradas);
+$casasEnRutasActivas = 0;
+
+foreach ($paradas as $p) {
+    if (($p['estado_ruta'] ?? '') === 'activa') {
+        $casasEnRutasActivas++;
+        $rId = (int)$p['ruta_id'];
+        if (!isset($rutasActivas[$rId])) {
+            $rutasActivas[$rId] = [
+                'nombre' => $p['nombre_ruta'] ?? ('Ruta #' . $rId),
+                'sector' => $p['zona_sector'] ?? '',
+                'paradas_count' => 0
             ];
         }
-        $zonasActivas[$zId]['casas'][] = $r;
+        $rutasActivas[$rId]['paradas_count']++;
     }
 }
 ?>
@@ -31,53 +48,60 @@ foreach ($routes as $r) {
     <div class="mb-8 flex justify-between items-center flex-wrap gap-4">
         <div>
             <h1 class="text-3xl font-extrabold text-primary">Consola del Gestor - Monitoreo Global</h1>
-            <p class="text-on-surface-variant text-sm mt-1">Supervisión en tiempo real de zonas de recolección activas, paradas y estado de cuentas de clientes.</p>
+            <p class="text-on-surface-variant text-sm mt-1">Supervisión en tiempo real de rutas de recolección activas, camiones, paradas y estado de cuentas de clientes.</p>
         </div>
-        <a href="<?= $base ?>profile" class="bg-secondary text-white hover:bg-secondary/90 px-5 py-2.5 rounded-full font-bold text-xs shadow-md transition-all flex items-center gap-1">
+        <a href="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>profile" class="bg-secondary text-white hover:bg-secondary/90 px-5 py-2.5 rounded-full font-bold text-xs shadow-md transition-all flex items-center gap-1">
             <span class="material-symbols-outlined text-base">settings</span>
-            Configurar Zonas
+            Configurar Rutas y Personal
         </a>
     </div>
 
     <!-- Contenedor del Mapa Principal de Monitoreo -->
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
         
-        <!-- Sidebar: Zonas Activas -->
+        <!-- Sidebar: Rutas Activas -->
         <div class="lg:col-span-1 space-y-4">
             <div class="bg-white p-5 rounded-xl border border-surface-container-high shadow-sm">
                 <h3 class="text-sm font-bold text-primary mb-3 uppercase tracking-wider flex items-center gap-1.5">
                     <span class="material-symbols-outlined text-green-600 font-bold animate-pulse text-lg">circle</span>
-                    Monitoreo en Vivo (<?= count($zonasActivas) ?>)
+                    Rutas en Vivo (<?= (int)count($rutasActivas) ?>)
                 </h3>
                 
-                <?php if (empty($zonasActivas)): ?>
-                    <p class="text-xs text-on-surface-variant italic py-2">No hay conductores trabajando en ruta en este momento.</p>
+                <?php if (empty($rutasActivas)): ?>
+                    <p class="text-xs text-on-surface-variant italic py-2">No hay rutas activas en tránsito en este momento.</p>
                 <?php else: ?>
                     <div class="space-y-3">
-                        <?php foreach ($zonasActivas as $za): ?>
+                        <?php foreach ($rutasActivas as $ra): ?>
                             <div class="bg-green-50/40 p-3 rounded-lg border border-green-200">
-                                <div class="font-bold text-xs text-primary flex justify-between items-center">
-                                    <span><?= htmlspecialchars($za['nombre']) ?></span>
-                                    <span class="text-[9px] bg-green-600 text-white font-black px-2 py-0.5 rounded-full uppercase animate-pulse">En Ruta</span>
+                                <div class="font-bold text-xs text-primary flex justify-between items-center gap-2">
+                                    <span><?= htmlspecialchars((string)$ra['nombre'], ENT_QUOTES, 'UTF-8') ?></span>
+                                    <span class="text-[9px] bg-green-600 text-white font-black px-2 py-0.5 rounded-full uppercase animate-pulse flex-shrink-0">Activa</span>
                                 </div>
-                                <p class="text-[10px] text-on-surface-variant mt-1"><?= count($za['casas']) ?> paradas estimadas en el trayecto.</p>
+                                <?php if (!empty($ra['sector'])): ?>
+                                    <p class="text-[10px] text-on-surface-variant/80 mt-0.5">Sector: <?= htmlspecialchars((string)$ra['sector'], ENT_QUOTES, 'UTF-8') ?></p>
+                                <?php endif; ?>
+                                <p class="text-[10px] text-on-surface-variant mt-1"><?= (int)$ra['paradas_count'] ?> paradas suscritas en el trayecto.</p>
                             </div>
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
             </div>
 
-            <!-- Leyenda de Colores de Clientes -->
+            <!-- Leyenda de Colores -->
             <div class="bg-white p-5 rounded-xl border border-surface-container-high shadow-sm space-y-2.5">
-                <h3 class="text-xs font-bold text-primary uppercase tracking-wider">Estado de Cuenta de Clientes</h3>
+                <h3 class="text-xs font-bold text-primary uppercase tracking-wider">Simbología del Mapa</h3>
                 <div class="space-y-1.5 text-xs">
                     <div class="flex items-center gap-2">
                         <span class="w-3.5 h-3.5 rounded-full bg-[#00c46a] inline-block shadow-sm"></span>
-                        <span class="font-semibold text-on-surface">Paz y Salvo</span>
+                        <span class="font-semibold text-on-surface">Paz y Salvo (Al Día)</span>
                     </div>
                     <div class="flex items-center gap-2">
                         <span class="w-3.5 h-3.5 rounded-full bg-[#ba1a1a] inline-block shadow-sm"></span>
                         <span class="font-semibold text-on-surface">Moroso (Deuda Pendiente)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-3.5 h-3.5 rounded-full bg-[#2d5a46] inline-block shadow-sm"></span>
+                        <span class="font-semibold text-on-surface">Camión Recolector</span>
                     </div>
                 </div>
             </div>
@@ -101,16 +125,16 @@ foreach ($routes as $r) {
     <!-- Resumen de Actividad -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
         <div class="bg-white p-6 rounded-lg border border-surface-container-high shadow-sm">
-            <span class="text-xs font-semibold text-on-surface-variant/70 uppercase">Direcciones Totales</span>
-            <h3 class="text-3xl font-black text-primary mt-1"><?= $totalCasas ?></h3>
+            <span class="text-xs font-semibold text-on-surface-variant/70 uppercase">Suscripciones Activas</span>
+            <h3 class="text-3xl font-black text-primary mt-1"><?= (int)$totalCasas ?></h3>
         </div>
         <div class="bg-white p-6 rounded-lg border border-surface-container-high shadow-sm">
-            <span class="text-xs font-semibold text-on-surface-variant/70 uppercase">Paradas Activas (En Tránsito)</span>
-            <h3 class="text-3xl font-black text-secondary mt-1"><?= $casasEnZonasActivas ?></h3>
+            <span class="text-xs font-semibold text-on-surface-variant/70 uppercase">Paradas en Rutas Activas</span>
+            <h3 class="text-3xl font-black text-secondary mt-1"><?= (int)$casasEnRutasActivas ?></h3>
         </div>
         <div class="bg-white p-6 rounded-lg border border-surface-container-high shadow-sm">
-            <span class="text-xs font-semibold text-on-surface-variant/70 uppercase">Paradas Inactivas</span>
-            <h3 class="text-3xl font-black text-[#163a6c] mt-1"><?= $totalCasas - $casasEnZonasActivas ?></h3>
+            <span class="text-xs font-semibold text-on-surface-variant/70 uppercase">Paradas en Rutas Inactivas</span>
+            <h3 class="text-3xl font-black text-[#163a6c] mt-1"><?= (int)($totalCasas - $casasEnRutasActivas) ?></h3>
         </div>
     </div>
 </div>
@@ -118,16 +142,23 @@ foreach ($routes as $r) {
 <!-- Inicialización de Mapa de Monitoreo General -->
 <script>
     document.addEventListener("DOMContentLoaded", function() {
-        // Centrar mapa en David, Chiriquí
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
         var map = L.map('gestor-map').setView([8.42867, -82.42875], 12);
 
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
-            attribution: '© OpenStreetMap contributors'
+            attribution: '&copy; OpenStreetMap contributors'
         }).addTo(map);
 
-        // Iconos de parada coloreados
-        // Iconos coloreados para viviendas (SVG de Casas)
         var greenIcon = L.divIcon({
             html: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#00c46a" width="26" height="26"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>',
             className: '',
@@ -142,39 +173,56 @@ foreach ($routes as $r) {
             iconAnchor: [13, 26]
         });
 
-        // Marcadores de paradas
-        var houses = <?= json_encode($routes) ?>;
-        var activeZonas = {};
+        var truckIcon = L.divIcon({
+            html: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#2d5a46" width="34" height="34"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm12 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>',
+            className: '',
+            iconSize: [34, 34],
+            iconAnchor: [17, 17]
+        });
 
-        houses.forEach(function(h) {
+        var paradas = <?= json_encode($paradas, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+        var camiones = <?= json_encode($camiones, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+        var activeRoutesCoords = {};
+
+        paradas.forEach(function(h) {
             var lat = parseFloat(h.latitud);
             var lon = parseFloat(h.longitud);
-            var isMoroso = parseInt(h.deudas_pendientes) > 0;
+            if (isNaN(lat) || isNaN(lon)) return;
+
+            var isMoroso = (h.estado_financiero === 'moroso');
             var icon = isMoroso ? redIcon : greenIcon;
-            
-            var popupContent = "<b>" + h.nombre + "</b><br>" +
-                               "Cliente: " + h.cliente_nombre + "<br>" +
-                               "Zona: " + (h.nombre_zona ? h.nombre_zona : "Sin Zona") + "<br>" +
-                               "Estado: <span class='font-bold " + (isMoroso ? "text-red-600" : "text-green-600") + "'>" + 
+
+            var popupContent = "<b>" + escapeHtml(h.nombre_referencia || 'Ubicación') + "</b><br>" +
+                               "Cliente: " + escapeHtml(h.cliente_nombre || 'N/A') + "<br>" +
+                               "Ruta: " + escapeHtml(h.nombre_ruta || 'Sin Ruta') + "<br>" +
+                               "Dirección: " + escapeHtml(h.descripcion_direccion || 'Sin descripción') + "<br>" +
+                               "Estado: <span class='font-bold " + (isMoroso ? "text-red-600" : "text-green-600") + "'>" +
                                (isMoroso ? "Moroso" : "Paz y Salvo") + "</span>";
 
-            L.marker([lat, lon], {icon: icon}).addTo(map)
-                .bindPopup(popupContent);
+            L.marker([lat, lon], {icon: icon}).addTo(map).bindPopup(popupContent);
 
-            // Agrupar casas de zonas activas para trazar las polilíneas de ruta continua
-            if (h.zona_estado === 'en_ruta' && h.zona_id) {
-                if (!activeZonas[h.zona_id]) {
-                    activeZonas[h.zona_id] = [];
+            if (h.estado_ruta === 'activa' && h.ruta_id) {
+                if (!activeRoutesCoords[h.ruta_id]) {
+                    activeRoutesCoords[h.ruta_id] = [];
                 }
-                activeZonas[h.zona_id].push([lat, lon]);
+                activeRoutesCoords[h.ruta_id].push([lat, lon]);
             }
         });
 
-        // Dibujar polilíneas continuas para representar el enrutamiento multipunto en cada zona activa
-        Object.keys(activeZonas).forEach(function(zonaId) {
-            var coords = activeZonas[zonaId];
+        camiones.forEach(function(c) {
+            var tLat = parseFloat(c.latitud);
+            var tLon = parseFloat(c.longitud);
+            if (isNaN(tLat) || isNaN(tLon)) return;
+
+            var truckPopup = "<b>Camión " + escapeHtml(c.placa_vehiculo || '') + "</b><br>" +
+                             "Ruta: " + escapeHtml(c.nombre_ruta || '') + "<br>" +
+                             "Estado ruta: " + escapeHtml(c.estado_ruta || '');
+            L.marker([tLat, tLon], {icon: truckIcon}).addTo(map).bindPopup(truckPopup);
+        });
+
+        Object.keys(activeRoutesCoords).forEach(function(rutaId) {
+            var coords = activeRoutesCoords[rutaId];
             if (coords.length > 1) {
-                // Trazar línea de ruta
                 L.polyline(coords, {
                     color: '#2d5a46',
                     weight: 5,
