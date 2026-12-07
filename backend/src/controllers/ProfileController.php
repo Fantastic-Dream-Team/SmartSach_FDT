@@ -70,7 +70,10 @@ class ProfileController {
             foreach ($ubicacionesRaw as $u) {
                 $sub = $subMap[$u['ubicacion_id']] ?? null;
                 if ($sub) {
-                    $u['suscripcion_id'] = $sub['suscripcion_id'];
+                    $u['suscripcion_id'] = (int)$sub['suscripcion_id'];
+                    $u['estado_pago'] = (string)($sub['estado_pago'] ?? 'al_dia');
+                    $u['monto_calculado'] = isset($sub['monto_calculado']) ? (float)$sub['monto_calculado'] : 15.00;
+                    $u['nombre_ruta'] = (string)($sub['nombre_ruta'] ?? '');
                     $ubicaciones[] = $u;
                 }
             }

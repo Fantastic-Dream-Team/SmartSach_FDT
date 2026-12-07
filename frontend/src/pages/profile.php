@@ -10,60 +10,63 @@ $loadLeaflet = true;
 require_once __DIR__ . '/../components/header.php';
 
 // Determinar ruta base para enlaces
-$base = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME']));
+$base = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
 if (substr($base, -1) !== '/') {
     $base .= '/';
 }
 
 $totalReportes = (int)($totalReportes ?? 0);
+$ubicaciones = $ubicaciones ?? [];
+$rutasDisponibles = $rutasDisponibles ?? [];
 
-$avatarUrl = 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png'; // Avatar por defecto
+$nombreUsuario = trim((string)($user['nombre'] ?? 'Usuario'));
+$apellidoUsuario = trim((string)($user['apellido'] ?? ''));
+$inicial1 = mb_strtoupper(mb_substr($nombreUsuario, 0, 1, 'UTF-8'), 'UTF-8');
+$inicial2 = $apellidoUsuario !== '' ? mb_strtoupper(mb_substr($apellidoUsuario, 0, 1, 'UTF-8'), 'UTF-8') : '';
+$inicialesUsuario = ($inicial1 . $inicial2) ?: 'U';
+$rolEtiqueta = ucfirst(strtolower((string)($_SESSION['user_rol'] ?? ($user['rol'] ?? 'Cliente'))));
 
 $supabaseUrl = getenv('SUPABASE_URL') ?: '';
 $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
 ?>
 
 <script>
-    window.SUPABASE_URL = "<?= $supabaseUrl ?>";
-    window.SUPABASE_ANON_KEY = "<?= $supabaseAnonKey ?>";
+    window.SUPABASE_URL = <?= json_encode($supabaseUrl, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+    window.SUPABASE_ANON_KEY = <?= json_encode($supabaseAnonKey, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 </script>
 <script type="module">
     import {
         supabase
-    } from '<?= $base ?>assets/js/supabaseClient.js';
+    } from '<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>assets/js/supabaseClient.js';
     window.supabase = supabase;
 </script>
 
 <div class="max-w-[1200px] mx-auto px-6 py-8">
     <div class="mb-8">
         <h1 class="text-3xl font-extrabold text-primary">Mi Perfil</h1>
-        <p class="text-on-surface-variant text-sm mt-1">Gestione sus credenciales de acceso y sus ubicaciones de servicio.</p>
+        <p class="text-on-surface-variant text-sm mt-1">Gestione sus datos personales, ubicaciones de servicio y seguridad de su cuenta.</p>
     </div>
 
-    <!-- Alertas de Sesión -->
-    <?php if (isset($_SESSION['success'])): ?>
-        <div class="mb-6 p-4 bg-green-50 text-green-800 border-l-4 border-[#00c46a] rounded-r-lg text-sm">
-            <?= htmlspecialchars($_SESSION['success']);
-            unset($_SESSION['success']); ?>
-        </div>
-    <?php endif; ?>
-    <?php if (isset($_SESSION['error'])): ?>
-        <div class="mb-6 p-4 bg-red-50 text-red-800 border-l-4 border-red-500 rounded-r-lg text-sm">
-            <?= htmlspecialchars($_SESSION['error']);
-            unset($_SESSION['error']); ?>
-        </div>
-    <?php endif; ?>
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <!-- Panel Izquierdo: Información del Usuario en modo Lectura/Edición -->
         <div class="lg:col-span-1">
             <div class="bg-white p-6 rounded-xl border border-surface-container-high shadow-sm text-center">
-                <!-- Foto -->
-                <div class="w-32 h-32 rounded-full overflow-hidden border-4 border-primary/20 mx-auto shadow-md relative mb-4">
-                    <img src="<?= $avatarUrl ?>" alt="Foto de perfil" class="w-full h-full object-cover" />
+                <!-- Avatar con iniciales en paleta verde smartSACH -->
+                <div class="w-28 h-28 rounded-full bg-gradient-to-br from-primary to-secondary text-white font-extrabold text-3xl tracking-wide flex items-center justify-center border-4 border-primary/15 mx-auto shadow-md mb-4 select-none" aria-label="Avatar de usuario">
+                    <?= htmlspecialchars($inicialesUsuario, ENT_QUOTES, 'UTF-8') ?>
                 </div>
-                <h3 class="text-xl font-bold text-on-surface" id="view-fullname"><?= htmlspecialchars($user['nombre'] . ' ' . ($user['apellido'] ?? '')) ?></h3>
-                <p class="text-xs text-on-surface-variant mb-6"><?= htmlspecialchars($user['correo_electronico']) ?></p>
+
+                <h3 class="text-xl font-bold text-on-surface" id="view-fullname">
+                    <?= htmlspecialchars(trim($nombreUsuario . ' ' . $apellidoUsuario), ENT_QUOTES, 'UTF-8') ?>
+                </h3>
+
+                <!-- Insignia discreta de rol (sin duplicar correo) -->
+                <div class="mt-2 mb-6">
+                    <span class="inline-flex items-center gap-1 bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full">
+                        <span class="material-symbols-outlined text-[14px]">verified_user</span>
+                        <?= htmlspecialchars($rolEtiqueta, ENT_QUOTES, 'UTF-8') ?>
+                    </span>
+                </div>
 
                 <!-- Contadores Dinámicos -->
                 <div class="bg-surface-container/30 p-4 rounded-xl border border-surface-container/60 mb-6">
@@ -75,42 +78,42 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
                 <div id="profile-read-mode" class="text-left space-y-4">
                     <div class="border-b border-surface-container/60 pb-2">
                         <span class="text-xs font-semibold text-primary uppercase block">Correo electrónico</span>
-                        <span class="text-sm text-on-surface font-medium"><?= htmlspecialchars($user['correo_electronico']) ?></span>
+                        <span class="text-sm text-on-surface font-medium break-all"><?= htmlspecialchars((string)($user['correo_electronico'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
                     </div>
                     <div class="border-b border-surface-container/60 pb-2">
                         <span class="text-xs font-semibold text-primary uppercase block">Teléfono</span>
-                        <span class="text-sm text-on-surface font-medium"><?= htmlspecialchars($user['telefono'] ?: 'No registrado') ?></span>
+                        <span class="text-sm text-on-surface font-medium"><?= htmlspecialchars((string)(($user['telefono'] ?? '') ?: 'No registrado'), ENT_QUOTES, 'UTF-8') ?></span>
                     </div>
                     <div class="border-b border-surface-container/60 pb-2">
                         <span class="text-xs font-semibold text-primary uppercase block">Cédula</span>
-                        <span class="text-sm text-on-surface font-medium"><?= htmlspecialchars($user['cedula'] ?: 'No registrada') ?></span>
+                        <span class="text-sm text-on-surface font-medium"><?= htmlspecialchars((string)(($user['cedula'] ?? '') ?: 'No registrada'), ENT_QUOTES, 'UTF-8') ?></span>
                     </div>
                     <div class="border-b border-surface-container/60 pb-2">
                         <span class="text-xs font-semibold text-primary uppercase block">Dirección Base</span>
-                        <span class="text-sm text-on-surface font-medium"><?= htmlspecialchars($user['direccion'] ?: 'No registrada') ?></span>
+                        <span class="text-sm text-on-surface font-medium"><?= htmlspecialchars((string)(($user['direccion'] ?? '') ?: 'No registrada'), ENT_QUOTES, 'UTF-8') ?></span>
                     </div>
-                    <button onclick="enableEditMode()" class="w-full bg-[#1e4638] hover:bg-primary text-white py-2.5 rounded-full font-bold shadow-md transition-all active:scale-95 text-sm mt-4 flex items-center justify-center gap-1">
+                    <button type="button" onclick="enableEditMode()" class="w-full bg-[#1e4638] hover:bg-primary text-white py-2.5 rounded-full font-bold shadow-md transition-all active:scale-95 text-sm mt-4 flex items-center justify-center gap-1">
                         <span class="material-symbols-outlined text-sm">edit</span>
                         Modificar datos
                     </button>
                 </div>
 
                 <!-- MODO EDICIÓN (Oculto por defecto) -->
-                <form action="<?= $base ?>profile?action=update" method="POST" id="profile-edit-form" onsubmit="return validateProfileEdit(event)" class="hidden text-left space-y-4">
+                <form action="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>profile?action=update" method="POST" id="profile-edit-form" onsubmit="return validateProfileEdit(event)" class="hidden text-left space-y-4">
                     <?= Csrf::input() ?>
                     <div>
                         <label class="block text-xs font-semibold text-primary mb-1 uppercase">Nombre:</label>
-                        <input name="nombre" id="edit-nombre" value="<?= htmlspecialchars($user['nombre'] ?? '') ?>" type="text" required class="w-full bg-surface-container/60 border-none rounded-full py-2.5 px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary outline-none" />
+                        <input name="nombre" id="edit-nombre" value="<?= htmlspecialchars((string)($user['nombre'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" type="text" required class="w-full bg-surface-container/60 border-none rounded-full py-2.5 px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary outline-none" />
                         <p id="err-edit-nombre" class="hidden text-red-500 text-[10px] mt-1 px-4"></p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-primary mb-1 uppercase">Apellido:</label>
-                        <input name="apellido" id="edit-apellido" value="<?= htmlspecialchars($user['apellido'] ?? '') ?>" type="text" required class="w-full bg-surface-container/60 border-none rounded-full py-2.5 px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary outline-none" />
+                        <input name="apellido" id="edit-apellido" value="<?= htmlspecialchars((string)($user['apellido'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" type="text" required class="w-full bg-surface-container/60 border-none rounded-full py-2.5 px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary outline-none" />
                         <p id="err-edit-apellido" class="hidden text-red-500 text-[10px] mt-1 px-4"></p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-primary mb-1 uppercase">Correo Electrónico:</label>
-                        <input id="edit-email" type="email" value="<?= htmlspecialchars($user['correo_electronico'] ?? '') ?>" class="w-full bg-surface-container/60 border-none rounded-full py-2.5 px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary outline-none" />
+                        <input id="edit-email" type="email" value="<?= htmlspecialchars((string)($user['correo_electronico'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" class="w-full bg-surface-container/60 border-none rounded-full py-2.5 px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary outline-none" />
                         <p id="err-edit-email" class="hidden text-red-500 text-[10px] mt-1 px-4"></p>
                     </div>
                     <div>
@@ -120,16 +123,16 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-primary mb-1 uppercase">Teléfono:</label>
-                        <input name="telefono" id="edit-telefono" maxlength="9" value="<?= htmlspecialchars($user['telefono'] ?? '') ?>" type="text" class="w-full bg-surface-container/60 border-none rounded-full py-2.5 px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary outline-none" placeholder="XXXX-XXXX" />
+                        <input name="telefono" id="edit-telefono" maxlength="9" value="<?= htmlspecialchars((string)($user['telefono'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" type="text" class="w-full bg-surface-container/60 border-none rounded-full py-2.5 px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary outline-none" placeholder="XXXX-XXXX" />
                         <p id="err-edit-telefono" class="hidden text-red-500 text-[10px] mt-1 px-4"></p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-primary mb-1 uppercase">Cédula (Solo lectura):</label>
-                        <input value="<?= htmlspecialchars($user['cedula'] ?? '') ?>" type="text" disabled class="w-full bg-surface-container/30 border-none rounded-full py-2.5 px-4 text-sm text-on-surface-variant cursor-not-allowed outline-none" />
+                        <input value="<?= htmlspecialchars((string)($user['cedula'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" type="text" disabled class="w-full bg-surface-container/30 border-none rounded-full py-2.5 px-4 text-sm text-on-surface-variant cursor-not-allowed outline-none" />
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-primary mb-1 uppercase">Dirección Base:</label>
-                        <input name="direccion" id="edit-direccion" value="<?= htmlspecialchars($user['direccion'] ?? '') ?>" type="text" class="w-full bg-surface-container/60 border-none rounded-full py-2.5 px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary outline-none" />
+                        <input name="direccion" id="edit-direccion" value="<?= htmlspecialchars((string)($user['direccion'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" type="text" class="w-full bg-surface-container/60 border-none rounded-full py-2.5 px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary outline-none" />
                         <p id="err-edit-direccion" class="hidden text-red-500 text-[10px] mt-1 px-4"></p>
                     </div>
 
@@ -145,42 +148,79 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
             </div>
         </div>
 
-        <!-- Panel Derecho: Direcciones y Colapsable de nueva dirección -->
+        <!-- Panel Derecho: Ubicaciones, Formulario Colapsable y Seguridad de la Cuenta -->
         <div class="lg:col-span-2 space-y-6">
             <!-- Direcciones Actuales -->
             <div class="bg-white p-6 rounded-xl border border-surface-container-high shadow-sm">
-                <div class="flex justify-between items-center mb-4">
+                <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
                     <h3 class="text-xl font-bold text-primary flex items-center gap-2">
                         <span class="material-symbols-outlined text-primary">holiday_village</span>
                         Mis Rutas (Ubicaciones)
                     </h3>
 
-                    <button onclick="toggleRouteForm()" class="bg-secondary hover:bg-[#00ab5d] text-white px-4 py-2 rounded-full text-xs font-bold shadow-sm transition-all flex items-center gap-1">
-                        <span class="material-symbols-outlined text-sm" id="toggle-icon">add</span>
-                        Modificar rutas
+                    <button type="button" onclick="toggleRouteForm()" class="bg-secondary hover:bg-[#00ab5d] text-white px-4 py-2 rounded-full text-xs font-bold shadow-sm transition-all flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-sm" id="toggle-icon">add_location_alt</span>
+                        <span>Gestionar rutas</span>
                     </button>
                 </div>
 
                 <?php if (empty($ubicaciones)): ?>
-                    <p class="text-on-surface-variant text-sm py-4">No tiene ubicaciones de recolección asociadas a su cuenta.</p>
+                    <div class="text-center py-8 text-on-surface-variant">
+                        <span class="material-symbols-outlined text-4xl text-primary/30 block mb-2">home_pin</span>
+                        <p class="text-sm font-medium">No tiene ubicaciones de recolección asociadas a su cuenta.</p>
+                        <p class="text-xs text-on-surface-variant/80 mt-1">Use el botón "Gestionar rutas" para registrar su primera dirección.</p>
+                    </div>
                 <?php else: ?>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <?php foreach ($ubicaciones as $u): ?>
-                            <div class="bg-surface-container/20 p-4 rounded-lg border border-surface-container flex justify-between items-start hover:shadow-sm transition-shadow">
-                                <div>
-                                    <div class="font-bold text-on-surface text-sm"><?= htmlspecialchars($u['nombre_referencia']) ?></div>
-                                    <div class="text-[11px] text-on-surface-variant mt-1"><?= htmlspecialchars($u['descripcion_direccion'] ?: 'Sin referencias') ?></div>
-                                    <div class="text-[10px] font-mono text-on-surface-variant/70 mt-2">
-                                        Lat: <?= htmlspecialchars($u['latitud']) ?><br>
-                                        Lon: <?= htmlspecialchars($u['longitud']) ?>
+                            <?php
+                            $esMorosoUbic = (($u['estado_pago'] ?? 'al_dia') === 'moroso');
+                            $costoUbic = number_format((float)($u['monto_calculado'] ?? 15.00), 2);
+                            $subIdUbic = (int)($u['suscripcion_id'] ?? 0);
+                            $ubicId = (int)($u['ubicacion_id'] ?? 0);
+                            ?>
+                            <div class="bg-surface-container/20 p-4 rounded-xl border border-surface-container flex flex-col justify-between gap-3 hover:shadow-sm transition-shadow">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <div class="font-bold text-on-surface text-sm">
+                                            <?= htmlspecialchars((string)$u['nombre_referencia'], ENT_QUOTES, 'UTF-8') ?>
+                                        </div>
+                                        <div class="text-[11px] text-on-surface-variant mt-1">
+                                            <?= htmlspecialchars((string)($u['descripcion_direccion'] ?: 'Sin referencias adicionales'), ENT_QUOTES, 'UTF-8') ?>
+                                        </div>
                                     </div>
+                                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase flex-shrink-0 <?= $esMorosoUbic ? 'bg-red-100 text-red-700' : 'bg-green-100 text-[#006e2a]' ?>">
+                                        <?= $esMorosoUbic ? 'Moroso' : 'Al día' ?>
+                                    </span>
                                 </div>
-                                <?php if (!empty($u['suscripcion_id'])): ?>
-                                <div>
-                                    <button type="button" onclick="cancelarSuscripcion(<?= $u['suscripcion_id'] ?>)" class="text-red-500 hover:text-white hover:bg-red-500 border border-red-500 px-3 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1">
-                                        <span class="material-symbols-outlined text-[14px]">delete</span> Dar de baja
-                                    </button>
+
+                                <div class="flex items-center justify-between text-xs pt-2 border-t border-surface-container/70">
+                                    <div>
+                                        <span class="text-on-surface-variant text-[11px]">Tarifa mensual:</span>
+                                        <strong class="text-primary font-extrabold ml-1">$<?= htmlspecialchars($costoUbic, ENT_QUOTES, 'UTF-8') ?></strong>
+                                    </div>
+                                    <a href="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>dashboard?ruta_id=<?= $ubicId ?>" class="inline-flex items-center gap-1 text-primary hover:text-secondary font-semibold text-xs hover:underline">
+                                        <span class="material-symbols-outlined text-[15px]">map</span>
+                                        Ver en mapa
+                                    </a>
                                 </div>
+
+                                <?php if ($subIdUbic > 0): ?>
+                                    <div class="flex items-center justify-between gap-2 pt-1">
+                                        <?php if ($esMorosoUbic): ?>
+                                            <span class="text-[10px] text-red-600/90 font-medium">Salda tu deuda para dar de baja</span>
+                                            <button type="button" disabled class="text-slate-400 bg-slate-100 border border-slate-200 px-3 py-1 rounded-full text-xs font-semibold cursor-not-allowed inline-flex items-center gap-1 flex-shrink-0" title="Cancela tu saldo pendiente para dar de baja">
+                                                <span class="material-symbols-outlined text-[14px]">block</span>
+                                                Dar de baja
+                                            </button>
+                                        <?php else: ?>
+                                            <span></span>
+                                            <button type="button" onclick="cancelarSuscripcion(<?= $subIdUbic ?>)" class="text-red-500 hover:text-white hover:bg-red-500 border border-red-500 px-3 py-1 rounded-full text-xs font-bold transition-colors inline-flex items-center gap-1">
+                                                <span class="material-symbols-outlined text-[14px]">delete</span>
+                                                Dar de baja
+                                            </button>
+                                        <?php endif; ?>
+                                    </div>
                                 <?php endif; ?>
                             </div>
                         <?php endforeach; ?>
@@ -188,18 +228,18 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
                     
                     <script>
                     function cancelarSuscripcion(subId) {
-                        if(confirm('¿Estás seguro de que deseas eliminar esta dirección de tus suscripciones activas?')) {
-                            fetch('<?= $base ?>api/cliente/cancelar_suscripcion', {
+                        if (confirm('¿Estás seguro de que deseas eliminar esta dirección de tus suscripciones activas?')) {
+                            fetch(<?= json_encode($base . 'api/cliente/cancelar_suscripcion', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>, {
                                 method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json',
-                                    'X-CSRF-Token': <?= json_encode(Csrf::token()) ?>
+                                    'X-CSRF-Token': <?= json_encode(Csrf::token(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>
                                 },
                                 body: JSON.stringify({suscripcion_id: subId})
                             })
                             .then(response => response.json())
                             .then(data => {
-                                if(data.success) {
+                                if (data.success) {
                                     alert('Ruta/Suscripción dada de baja con éxito.');
                                     window.location.reload();
                                 } else {
@@ -221,7 +261,7 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
                 </h3>
                 <p class="text-on-surface-variant text-[11px] mb-4">Haga clic en el mapa de Chiriquí para colocar un marcador y registrar las coordenadas de recolección.</p>
 
-                <form action="<?= $base ?>profile?action=add_route" method="POST" class="space-y-4">
+                <form action="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>profile?action=add_route" method="POST" class="space-y-4">
                     <?= Csrf::input() ?>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
@@ -234,15 +274,15 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
                         </div>
                     </div>
 
-                    <!-- NUEVO: SELECTOR DE RUTA -->
+                    <!-- SELECTOR DE RUTA -->
                     <div>
                         <label class="block text-xs font-semibold text-primary mb-1 uppercase">Ruta de Recolección:</label>
                         <select name="ruta_id" id="ruta_id" class="w-full bg-surface-container/60 border-none rounded-full py-2.5 px-4 text-sm text-on-surface focus:ring-2 focus:ring-primary outline-none" required>
                             <option value="">Selecciona una ruta...</option>
                             <?php foreach ($rutasDisponibles as $ruta): ?>
-                                <option value="<?= $ruta['ruta_id'] ?>">
-                                    <?= htmlspecialchars($ruta['nombre_ruta']) ?> 
-                                    (<?= htmlspecialchars($ruta['zona_sector'] ?: 'Sin sector') ?>)
+                                <option value="<?= (int)$ruta['ruta_id'] ?>">
+                                    <?= htmlspecialchars((string)$ruta['nombre_ruta'], ENT_QUOTES, 'UTF-8') ?> 
+                                    (<?= htmlspecialchars((string)($ruta['zona_sector'] ?: 'Sin sector'), ENT_QUOTES, 'UTF-8') ?>)
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -273,6 +313,30 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
                     </div>
                 </form>
             </div>
+
+            <!-- Tarjeta de Seguridad de la Cuenta (Equilibra el espacio inferior derecho) -->
+            <div class="bg-white p-6 rounded-xl border border-surface-container-high shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+                            <span class="material-symbols-outlined text-2xl">shield_lock</span>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-primary">Seguridad de la Cuenta</h3>
+                            <p class="text-xs text-on-surface-variant mt-1 leading-relaxed max-w-md">
+                                Tu acceso está protegido mediante autenticación JWT con Supabase Auth. Si deseas cambiar o restablecer tu contraseña, te enviaremos un enlace seguro a tu correo registrado.
+                            </p>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btn-reset-password" onclick="requestPasswordReset()" class="bg-[#1e4638] hover:bg-primary text-white px-5 py-2.5 rounded-full text-xs font-bold shadow-sm transition-all active:scale-95 inline-flex items-center justify-center gap-1.5 flex-shrink-0">
+                        <span class="material-symbols-outlined text-[16px]">lock_reset</span>
+                        Restablecer contraseña
+                    </button>
+                </div>
+
+                <div id="security-feedback" class="hidden mt-4 p-3 rounded-lg text-xs font-medium"></div>
+            </div>
         </div>
     </div>
 </div>
@@ -281,6 +345,7 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
     var selectionMapInitialized = false;
     var map = null;
     var marker = null;
+    var userAccountEmail = <?= json_encode((string)($user['correo_electronico'] ?? ''), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 
     function enableEditMode() {
         document.getElementById('profile-read-mode').classList.add('hidden');
@@ -300,7 +365,6 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
         });
     }
 
-    // Máscara de Celular (igual a registro)
     const telInput = document.getElementById('edit-telefono');
     if (telInput) {
         telInput.addEventListener('input', function() {
@@ -313,6 +377,43 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
         });
     }
 
+    async function requestPasswordReset() {
+        const feedback = document.getElementById('security-feedback');
+        const btn = document.getElementById('btn-reset-password');
+        feedback.classList.add('hidden');
+
+        if (!userAccountEmail) {
+            feedback.textContent = 'No se encontró un correo electrónico asociado a tu cuenta.';
+            feedback.className = 'mt-4 p-3 rounded-lg text-xs font-medium bg-red-50 text-red-700 border border-red-200';
+            return;
+        }
+        if (!window.supabase) {
+            feedback.textContent = 'El servicio de autenticación aún se está cargando. Intenta nuevamente en unos segundos.';
+            feedback.className = 'mt-4 p-3 rounded-lg text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200';
+            return;
+        }
+
+        btn.disabled = true;
+        btn.classList.add('opacity-60', 'cursor-not-allowed');
+        try {
+            const { error } = await window.supabase.auth.resetPasswordForEmail(userAccountEmail);
+            if (error) {
+                feedback.textContent = 'No se pudo enviar el enlace de restablecimiento: ' + error.message;
+                feedback.className = 'mt-4 p-3 rounded-lg text-xs font-medium bg-red-50 text-red-700 border border-red-200';
+            } else {
+                feedback.textContent = 'Hemos enviado un correo con instrucciones para restablecer tu contraseña a ' + userAccountEmail + '.';
+                feedback.className = 'mt-4 p-3 rounded-lg text-xs font-medium bg-green-50 text-green-800 border border-green-200';
+            }
+        } catch (err) {
+            console.error(err);
+            feedback.textContent = 'Ocurrió un error al contactar con el servicio de autenticación.';
+            feedback.className = 'mt-4 p-3 rounded-lg text-xs font-medium bg-red-50 text-red-700 border border-red-200';
+        } finally {
+            btn.disabled = false;
+            btn.classList.remove('opacity-60', 'cursor-not-allowed');
+        }
+    }
+
     async function validateProfileEdit(e) {
         e.preventDefault();
         clearProfileErrors();
@@ -323,7 +424,6 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
         const email = document.getElementById('edit-email').value.trim();
         const password = document.getElementById('edit-password').value;
         const telefono = document.getElementById('edit-telefono').value.trim();
-        const direccion = document.getElementById('edit-direccion').value.trim();
 
         if (!nombre) {
             document.getElementById('err-edit-nombre').textContent = 'El nombre es obligatorio.';
@@ -362,10 +462,7 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
                 }
 
                 if (window.supabase) {
-                    const {
-                        data,
-                        error
-                    } = await window.supabase.auth.updateUser(updatePayload);
+                    const { error } = await window.supabase.auth.updateUser(updatePayload);
                     if (error) {
                         alert("Error al actualizar credenciales: " + error.message);
                         return false;
@@ -398,7 +495,7 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
 
                     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                         maxZoom: 19,
-                        attribution: '© OpenStreetMap contributors'
+                        attribution: '&copy; OpenStreetMap contributors'
                     }).addTo(map);
 
                     map.on('click', function(e) {
@@ -420,7 +517,7 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
             }
         } else {
             section.classList.add('hidden');
-            icon.innerText = "add";
+            icon.innerText = "add_location_alt";
         }
     }
 </script>

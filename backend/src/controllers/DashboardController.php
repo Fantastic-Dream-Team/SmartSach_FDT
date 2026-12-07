@@ -72,8 +72,8 @@ class DashboardController {
                     'descripcion' => $u['descripcion_direccion'],
                     'latitud' => $u['latitud'],
                     'longitud' => $u['longitud'],
-                    'costo' => '10.00',
-                    'conductor_nombre' => 'SACH - Conductor Turno Mañana',
+                    'costo' => number_format((float)($sub['monto_calculado'] ?? 15.00), 2),
+                    'conductor_nombre' => $sub['nombre_ruta'] ?? 'Ruta asignada',
                     'estado' => 'Activa',
                     'zona_estado' => 'en_ruta'
                 ];

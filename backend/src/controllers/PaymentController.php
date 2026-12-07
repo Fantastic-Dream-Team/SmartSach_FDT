@@ -42,16 +42,11 @@ class PaymentController {
             $suscripciones = $this->suscripcionModel->findByUsuarioId($userId);
 
             foreach ($suscripciones as $sub) {
-                // Calcular precio dinámico: $10 si es en David, $15 en caso contrario
-                $ref = strtolower($sub['nombre_referencia'] ?? '');
-                $desc = strtolower($sub['descripcion_direccion'] ?? '');
-                $esDavid = (strpos($ref, 'david') !== false) || (strpos($desc, 'david') !== false);
-                $monto = $esDavid ? 10.00 : 15.00;
-
+                $monto = isset($sub['monto_calculado']) ? (float)$sub['monto_calculado'] : 15.00;
                 $sub['monto_calculado'] = $monto;
                 $todasLasSuscripciones[] = $sub;
 
-                if ($sub['estado_pago'] === 'moroso') {
+                if (($sub['estado_pago'] ?? '') === 'moroso') {
                     $tieneDeuda = true;
                     $suscripcionesMorosas[] = $sub;
                     $totalDeuda += $monto;
@@ -90,28 +85,23 @@ class PaymentController {
                 if (!$subData) {
                     throw new DomainException("Suscripción no encontrada o no autorizada.");
                 }
-                
-                $ref = strtolower($subData['nombre_referencia'] ?? '');
-                $desc = strtolower($subData['descripcion_direccion'] ?? '');
-                $esDavid = (strpos($ref, 'david') !== false) || (strpos($desc, 'david') !== false);
-                $monto = $esDavid ? 10.00 : 15.00;
+
+                $monto = isset($subData['monto_calculado']) ? (float)$subData['monto_calculado'] : 15.00;
 
                 // Validación estricta de tipos: asegurar que el monto es estrictamente numérico
-                if (!is_numeric($monto)) {
+                if (!is_numeric($monto) || $monto <= 0) {
                     throw new DomainException("El monto calculado no es un valor numérico válido.");
                 }
 
-                // Validar opcionalmente monto proveniente de parámetros externos
-                $montoExterno = filter_input(INPUT_POST, 'monto', FILTER_VALIDATE_FLOAT) ?? null;
-                if ($montoExterno !== null && !is_numeric($montoExterno)) {
-                    throw new DomainException("El monto recibido no es estrictamente numérico.");
+                // Validar método de pago permitido (incluyendo Yappy)
+                $metodoRaw = strtolower(trim($_POST['metodo_pago'] ?? ''));
+                $metodosPermitidos = ['tarjeta', 'yappy', 'ach', 'paypal'];
+                if ($metodoRaw === '' || !in_array($metodoRaw, $metodosPermitidos, true)) {
+                    throw new DomainException("Debe seleccionar un método de pago válido.");
                 }
 
-                // Procesar pago vía sp_procesar_pago_sach (con fallback atómico en transacción PDO)
-                $metodoStr = htmlspecialchars(trim($_POST['metodo_pago'] ?? ''), ENT_QUOTES, 'UTF-8');
-                $metodo = $metodoStr ? 'simulacion_' . strtolower($metodoStr) : 'simulacion_web';
-                
-                $this->pagoModel->procesarPago((int)$suscripcionId, (float)$monto, $metodo);
+                $metodo = 'pago_' . $metodoRaw;
+                $this->pagoModel->procesarPago((int)$suscripcionId, $monto, $metodo);
 
                 $_SESSION['success'] = "¡Pago realizado con éxito! Tu cuenta está ahora al día.";
                 header("Location: payments");

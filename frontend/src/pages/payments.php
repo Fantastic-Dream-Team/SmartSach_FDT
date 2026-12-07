@@ -4,32 +4,83 @@ use App\Helpers\Csrf;
 require_once __DIR__ . '/../components/header.php';
 
 // Determinar ruta base para enlaces
-$base = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME']));
+$base = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
 if (substr($base, -1) !== '/') {
     $base .= '/';
 }
+
+$todasLasSuscripciones = $todasLasSuscripciones ?? [];
+$suscripcionesMorosas = $suscripcionesMorosas ?? [];
+$historial = $historial ?? [];
+$tieneDeuda = !empty($tieneDeuda);
+$totalDeuda = (float)($totalDeuda ?? 0.00);
+$totalPropiedades = count($todasLasSuscripciones);
+$totalMorosas = count($suscripcionesMorosas);
+
+// Preseleccionar automáticamente la primera propiedad morosa (o la primera disponible si todas están al día)
+$preselectedId = null;
+foreach ($todasLasSuscripciones as $sub) {
+    if (($sub['estado_pago'] ?? '') === 'moroso') {
+        $preselectedId = (int)$sub['suscripcion_id'];
+        break;
+    }
+}
+if ($preselectedId === null && !empty($todasLasSuscripciones)) {
+    $preselectedId = (int)$todasLasSuscripciones[0]['suscripcion_id'];
+}
+
+$formatearFechaCorte = static function (?string $fecha): string {
+    if (empty($fecha)) {
+        return 'Sin fecha registrada';
+    }
+    $ts = strtotime($fecha);
+    if (!$ts) {
+        return 'Sin fecha registrada';
+    }
+    $meses = [
+        1 => 'ene', 2 => 'feb', 3 => 'mar', 4 => 'abr',
+        5 => 'may', 6 => 'jun', 7 => 'jul', 8 => 'ago',
+        9 => 'sep', 10 => 'oct', 11 => 'nov', 12 => 'dic'
+    ];
+    return date('d', $ts) . ' ' . ($meses[(int)date('n', $ts)] ?? date('M', $ts)) . ' ' . date('Y', $ts);
+};
+
+$subtituloCuenta = $tieneDeuda
+    ? ($totalMorosas . ' de ' . $totalPropiedades . ($totalPropiedades === 1 ? ' propiedad' : ' propiedades') . ' con saldo pendiente')
+    : ($totalPropiedades > 0 ? 'Todas tus propiedades están al día' : 'Sin suscripciones activas');
 ?>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
 <div class="max-w-[1200px] mx-auto px-6 py-8">
     <div class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-            <h1 class="text-3xl font-extrabold text-primary font-headline-lg">Historial de Pagos y Facturación</h1>
-            <p class="text-on-surface-variant text-sm mt-1">Consulte sus recibos anteriores y seleccione una ubicación para procesar su pago.</p>
+            <h1 class="text-3xl font-extrabold text-primary">Historial de Pagos y Facturación</h1>
+            <p class="text-on-surface-variant text-sm mt-1">Consulte sus recibos anteriores y seleccione una ubicación para realizar su pago en línea.</p>
         </div>
         
         <?php if (!empty($todasLasSuscripciones)): ?>
-        <div class="w-full md:w-72">
+        <div class="w-full md:w-80">
             <label for="top_suscripcion_id" class="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2">Ubicación Seleccionada</label>
             <select id="top_suscripcion_id" class="w-full p-2.5 rounded-xl border-2 border-surface-container bg-white text-sm font-medium focus:outline-none focus:border-primary transition-colors cursor-pointer" onchange="updateDashboard(this)">
-                <option value="" disabled selected>-- Elige una propiedad --</option>
                 <?php foreach ($todasLasSuscripciones as $sub): ?>
-                    <option value="<?= htmlspecialchars((string)$sub['suscripcion_id'], ENT_QUOTES, 'UTF-8') ?>" 
+                    <?php
+                    $subId = (int)$sub['suscripcion_id'];
+                    $esMorosoSub = (($sub['estado_pago'] ?? '') === 'moroso');
+                    $nombreProp = (string)($sub['nombre_referencia'] ?? 'Ubicación');
+                    $montoFmt = number_format((float)$sub['monto_calculado'], 2);
+                    $fechaVencFmt = $formatearFechaCorte($sub['proximo_vencimiento'] ?? null);
+                    $labelOption = $esMorosoSub
+                        ? ($nombreProp . ' - $' . $montoFmt . ' (Moroso)')
+                        : ($nombreProp . ' - Al día');
+                    ?>
+                    <option value="<?= $subId ?>"
+                            <?= ($preselectedId === $subId) ? 'selected' : '' ?>
                             data-estado="<?= htmlspecialchars((string)$sub['estado_pago'], ENT_QUOTES, 'UTF-8') ?>"
                             data-monto="<?= htmlspecialchars((string)$sub['monto_calculado'], ENT_QUOTES, 'UTF-8') ?>"
-                            data-nombre="<?= htmlspecialchars((string)($sub['nombre_referencia'] ?? 'Ubicación'), ENT_QUOTES, 'UTF-8') ?>">
-                        <?= htmlspecialchars((string)($sub['nombre_referencia'] ?? 'Ubicación'), ENT_QUOTES, 'UTF-8') ?> - $<?= number_format((float)$sub['monto_calculado'], 2) ?>
+                            data-vencimiento="<?= htmlspecialchars($fechaVencFmt, ENT_QUOTES, 'UTF-8') ?>"
+                            data-nombre="<?= htmlspecialchars($nombreProp, ENT_QUOTES, 'UTF-8') ?>">
+                        <?= htmlspecialchars($labelOption, ENT_QUOTES, 'UTF-8') ?>
                     </option>
                 <?php endforeach; ?>
             </select>
@@ -38,28 +89,31 @@ if (substr($base, -1) !== '/') {
     </div>
 
     <!-- Banner de Mora si aplica -->
-    <?php if (isset($tieneDeuda) && $tieneDeuda): ?>
+    <?php if ($tieneDeuda): ?>
         <div class="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-800 rounded-r-lg flex items-center gap-3">
-            <span class="material-symbols-outlined text-red-500 text-2xl">warning</span>
-            <div>
-                <strong class="font-bold">Cuenta en Mora:</strong> 
-                <span>Tiene un saldo pendiente de $<?= number_format($totalDeuda ?? 15.00, 2) ?>. Realice el pago de sus ubicaciones para evitar suspensión del servicio.</span>
+            <span class="material-symbols-outlined text-red-500 text-2xl flex-shrink-0">warning</span>
+            <div class="text-sm">
+                <strong class="font-bold">Cuenta en Mora:</strong>
+                <span>Tiene un saldo pendiente total de $<?= number_format($totalDeuda, 2) ?> (<?= htmlspecialchars($subtituloCuenta, ENT_QUOTES, 'UTF-8') ?>). Realice su pago en línea para mantener el servicio activo.</span>
             </div>
         </div>
     <?php endif; ?>
 
-    <!-- Nueva Estructura: 2 Tarjetas Superiores Lado a Lado -->
+    <!-- Tarjetas Superiores Lado a Lado -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         <!-- Tarjeta Próximo Pago -->
         <div class="bg-white p-6 rounded-xl border border-surface-container-high shadow-sm flex flex-col justify-between">
             <div>
                 <span class="text-xs font-semibold text-on-surface-variant/70 uppercase tracking-wider block">Próximo Pago</span>
-                <span id="card-monto" class="text-3xl font-black text-primary mt-2 block">$<?= number_format($totalDeuda ?? 0.00, 2) ?></span>
-                <span class="text-xs text-on-surface-variant block mt-1">Próximo corte</span>
+                <span id="card-monto" class="text-3xl font-black text-primary mt-2 block">$<?= number_format($totalDeuda, 2) ?></span>
+                <span id="card-vencimiento" class="text-xs text-on-surface-variant flex items-center gap-1 mt-1.5">
+                    <span class="material-symbols-outlined text-[15px] text-primary">event</span>
+                    <span>Vencimiento: <?= htmlspecialchars(!empty($todasLasSuscripciones) ? $formatearFechaCorte($todasLasSuscripciones[0]['proximo_vencimiento'] ?? null) : 'Sin fecha', ENT_QUOTES, 'UTF-8') ?></span>
+                </span>
             </div>
             <div class="mt-4">
-                <span id="card-badge-monto" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-                    Pendiente
+                <span id="card-badge-monto" class="inline-block px-3 py-1 rounded-full text-xs font-bold <?= $tieneDeuda ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800' ?>">
+                    <?= $tieneDeuda ? 'Pendiente' : 'Pagado' ?>
                 </span>
             </div>
         </div>
@@ -68,14 +122,16 @@ if (substr($base, -1) !== '/') {
         <div class="bg-white p-6 rounded-xl border border-surface-container-high shadow-sm flex flex-col justify-between">
             <div>
                 <span class="text-xs font-semibold text-on-surface-variant/70 uppercase tracking-wider block">Estado de Cuenta</span>
-                <span id="card-estado-texto" class="text-2xl font-black mt-2 block <?= (isset($tieneDeuda) && $tieneDeuda) ? 'text-red-600' : 'text-[#00c46a]' ?>">
-                    <?= (isset($tieneDeuda) && $tieneDeuda) ? 'Moroso (Total)' : 'Al Día' ?>
+                <span id="card-estado-texto" class="text-2xl font-black mt-2 block <?= $tieneDeuda ? 'text-red-600' : 'text-[#00c46a]' ?>">
+                    <?= $tieneDeuda ? 'Moroso' : 'Al Día' ?>
                 </span>
-                <span class="text-xs text-on-surface-variant block mt-1">Suscripción SmartSACH</span>
+                <span id="card-estado-subtitulo" class="text-xs text-on-surface-variant block mt-1.5">
+                    <?= htmlspecialchars($subtituloCuenta, ENT_QUOTES, 'UTF-8') ?>
+                </span>
             </div>
             <div class="mt-4">
-                <span id="card-badge-estado" class="inline-block px-3 py-1 rounded-full text-xs font-bold <?= (isset($tieneDeuda) && $tieneDeuda) ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800' ?>">
-                    <?= (isset($tieneDeuda) && $tieneDeuda) ? 'Mora' : 'Activo' ?>
+                <span id="card-badge-estado" class="inline-block px-3 py-1 rounded-full text-xs font-bold <?= $tieneDeuda ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800' ?>">
+                    <?= $tieneDeuda ? 'Mora' : 'Activo' ?>
                 </span>
             </div>
         </div>
@@ -91,58 +147,54 @@ if (substr($base, -1) !== '/') {
                 <div class="space-y-3" id="payment-methods">
                     <button type="button" onclick="selectMethod('tarjeta')" id="method-tarjeta" class="w-full flex items-center justify-between p-3.5 rounded-xl border-2 border-surface-container hover:border-primary transition-all text-sm font-semibold text-on-surface text-left">
                         <span class="flex items-center gap-3">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
+                            <span class="material-symbols-outlined text-primary">credit_card</span>
                             Tarjeta de Crédito / Débito
                         </span>
-                        <span class="w-4 h-4 rounded-full border border-on-surface-variant/40 flex items-center justify-center" id="radio-tarjeta"></span>
+                        <span class="w-4 h-4 rounded-full border border-on-surface-variant/40 flex items-center justify-center flex-shrink-0" id="radio-tarjeta"></span>
                     </button>
-                    
-                    <button type="button" onclick="selectMethod('paypal')" id="method-paypal" class="w-full flex items-center justify-between p-3.5 rounded-xl border-2 border-surface-container hover:border-primary transition-all text-sm font-semibold text-on-surface text-left">
+
+                    <button type="button" onclick="selectMethod('yappy')" id="method-yappy" class="w-full flex items-center justify-between p-3.5 rounded-xl border-2 border-surface-container hover:border-primary transition-all text-sm font-semibold text-on-surface text-left">
                         <span class="flex items-center gap-3">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[#003087]"><path d="M7.144 19.532l1.049-5.751c.11-.606.691-1.002 1.304-.948.337.027 1.343.149 1.942.149 2.145 0 3.73-.559 4.38-2.671.305-1.026.155-2.062-.355-2.736-.615-.815-1.776-1.12-3.136-1.12H8.761c-.604 0-1.126.43-1.226 1.029L5.05 19.532h2.094z"></path><path d="M10.158 2.22c.11-.606.691-1.002 1.304-.948 1.401.11 3.559.278 4.757.278 2.502 0 4.35-.65 5.109-3.109.355-1.196.181-2.404-.414-3.19-.716-.95-2.072-1.306-3.659-1.306h-4.148c-.705 0-1.314.502-1.43 1.2L9.208 9.48c-.029.155.088.303.245.303h1.831l.874-4.8c.11-.606.691-1.002 1.304-.948.337.027 1.343.149 1.942.149 1.625 0 2.825-.422 3.318-2.023.23-.746.12-1.498-.266-1.99-.441-.584-1.272-.803-2.247-.803H12.75c-.352 0-.657.251-.715.6L10.158 2.22z"></path></svg>
-                            PayPal
+                            <span class="material-symbols-outlined text-[#00a9e0]">smartphone</span>
+                            Yappy (Banco General)
                         </span>
-                        <span class="w-4 h-4 rounded-full border border-on-surface-variant/40 flex items-center justify-center" id="radio-paypal"></span>
+                        <span class="w-4 h-4 rounded-full border border-on-surface-variant/40 flex items-center justify-center flex-shrink-0" id="radio-yappy"></span>
                     </button>
 
                     <button type="button" onclick="selectMethod('ach')" id="method-ach" class="w-full flex items-center justify-between p-3.5 rounded-xl border-2 border-surface-container hover:border-primary transition-all text-sm font-semibold text-on-surface text-left">
                         <span class="flex items-center gap-3">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><path d="M3 21h18"></path><path d="M3 10h18"></path><path d="M5 6l7-3 7 3"></path><path d="M4 10v11"></path><path d="M20 10v11"></path><path d="M8 14v3"></path><path d="M12 14v3"></path><path d="M16 14v3"></path></svg>
+                            <span class="material-symbols-outlined text-primary">account_balance</span>
                             Banco Local (ACH)
                         </span>
-                        <span class="w-4 h-4 rounded-full border border-on-surface-variant/40 flex items-center justify-center" id="radio-ach"></span>
+                        <span class="w-4 h-4 rounded-full border border-on-surface-variant/40 flex items-center justify-center flex-shrink-0" id="radio-ach"></span>
                     </button>
                 </div>
 
-                <!-- Botón de Pago -->
-                <form action="<?= $base ?>payments" method="POST" id="simulated-payment-form" onsubmit="return confirmPayment(event)" class="mt-6" style="display: none;">
+                <!-- Botón de Pago (visiblemente deshabilitado hasta elegir propiedad morosa y método) -->
+                <form action="<?= htmlspecialchars($base, ENT_QUOTES, 'UTF-8') ?>payments" method="POST" id="simulated-payment-form" onsubmit="return confirmPayment(event)" class="mt-6">
                     <?= Csrf::input() ?>
                     <input type="hidden" name="suscripcion_id" id="form_suscripcion_id" value="">
                     <input type="hidden" name="metodo_pago" id="selected-method-val" value="">
-                    <button type="submit" id="btn-pagar" class="w-full bg-secondary hover:bg-[#00ab5d] text-white py-3 rounded-full font-bold shadow-md transition-all active:scale-95 flex items-center justify-center gap-2">
+                    <button type="submit" id="btn-pagar" disabled class="w-full bg-slate-200 text-slate-500 py-3 rounded-full font-bold transition-all cursor-not-allowed flex items-center justify-center gap-2">
                         <span class="material-symbols-outlined">payments</span>
-                        Pagar Ahora
+                        <span id="btn-pagar-label">Selecciona un método de pago</span>
                     </button>
                 </form>
 
-                <button id="btn-al-dia" disabled class="w-full bg-[#9bb2a8]/30 text-on-surface/50 py-3 rounded-full font-bold mt-6 cursor-not-allowed flex items-center justify-center gap-2" <?= (!isset($tieneDeuda) || !$tieneDeuda) ? '' : 'style="display: none;"' ?>>
-                    <span class="material-symbols-outlined">check_circle</span>
-                    Al Día / Sin Deudas
-                </button>
-                
-                <button id="btn-seleccionar" disabled class="w-full bg-surface-container-high text-on-surface-variant py-3 rounded-full font-bold mt-6 cursor-not-allowed flex items-center justify-center gap-2" <?= (isset($tieneDeuda) && $tieneDeuda) ? '' : 'style="display: none;"' ?>>
-                    <span class="material-symbols-outlined">touch_app</span>
-                    Selecciona una propiedad arriba
+                <button id="btn-al-dia" type="button" disabled class="w-full bg-[#9bb2a8]/30 text-on-surface/60 py-3 rounded-full font-bold mt-6 cursor-not-allowed flex items-center justify-center gap-2" style="display: none;">
+                    <span class="material-symbols-outlined text-secondary">check_circle</span>
+                    Propiedad Al Día
                 </button>
             </div>
 
-            <!-- Informante -->
-            <div class="bg-[#163a6c] text-white p-5 rounded-xl shadow-sm">
+            <!-- Información de Cobro (Verde Institucional smartSACH) -->
+            <div class="bg-primary text-white p-5 rounded-xl shadow-sm border border-primary/20">
                 <h4 class="font-bold text-sm mb-2 flex items-center gap-2">
-                    <span class="material-symbols-outlined">info</span> Informante de Cobro
+                    <span class="material-symbols-outlined text-[#69ff87]">info</span>
+                    Información de Cobro
                 </h4>
-                <p class="text-[11px] opacity-90 leading-relaxed">
-                    Las tarifas se calculan automáticamente según la zona y nivel de acceso de sus propiedades registradas. El cobro se realiza los primeros días de cada mes.
+                <p class="text-xs text-white/90 leading-relaxed">
+                    Las tarifas se calculan automáticamente según el sector de sus propiedades registradas ($10.00 en David, $15.00 en otros sectores). El ciclo mensual se renueva 30 días tras cada pago confirmado.
                 </p>
             </div>
         </div>
@@ -150,16 +202,28 @@ if (substr($base, -1) !== '/') {
         <!-- Historial de Facturas -->
         <div class="lg:col-span-2">
             <div class="bg-white p-6 rounded-xl border border-surface-container-high shadow-sm">
-                <h3 class="text-xl font-bold text-primary mb-6 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">receipt_long</span>
-                    Historial de Facturas
-                </h3>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold text-primary flex items-center gap-2">
+                            <span class="material-symbols-outlined text-primary">receipt_long</span>
+                            Historial de Facturas
+                        </h3>
+                        <p class="text-xs text-on-surface-variant mt-0.5">
+                            Mostrando comprobantes consolidados de todas tus propiedades registradas.
+                        </p>
+                    </div>
+                    <?php if (!empty($historial)): ?>
+                        <span class="inline-flex items-center gap-1 bg-primary/10 text-primary text-[11px] font-bold px-3 py-1 rounded-full self-start sm:self-center">
+                            <?= count($historial) ?> <?= count($historial) === 1 ? 'recibo' : 'recibos' ?>
+                        </span>
+                    <?php endif; ?>
+                </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse text-sm">
                         <thead>
                             <tr class="border-b border-surface-container text-on-surface-variant font-semibold">
-                                <th class="pb-3 font-medium">Factura / Concepto</th>
+                                <th class="pb-3 font-medium">Factura / Propiedad</th>
                                 <th class="pb-3 font-medium text-center">Referencia</th>
                                 <th class="pb-3 font-medium text-center">Estado</th>
                                 <th class="pb-3 font-medium text-right">Monto</th>
@@ -169,8 +233,10 @@ if (substr($base, -1) !== '/') {
                         <tbody>
                             <?php if (empty($historial)): ?>
                             <tr>
-                                <td colspan="5" class="py-6 text-center text-on-surface-variant">
-                                    No hay historial de facturas.
+                                <td colspan="5" class="py-12 text-center text-on-surface-variant">
+                                    <span class="material-symbols-outlined text-4xl text-primary/30 block mb-2">receipt_long</span>
+                                    <p class="font-semibold text-sm text-on-surface">Sin facturas registradas</p>
+                                    <p class="text-xs text-on-surface-variant/80 mt-1">Cuando realices tu primer pago en línea, tus recibos en PDF aparecerán aquí.</p>
                                 </td>
                             </tr>
                             <?php else: ?>
@@ -181,12 +247,15 @@ if (substr($base, -1) !== '/') {
                             $metodoSafe = (string)($pago['metodo_pago'] ?? 'N/A');
                             $dateStr = date('Ymd', strtotime((string)$pago['fecha_pago']));
                             $fechaFmt = date('d/m/Y', strtotime((string)$pago['fecha_pago']));
-                            $nombreCasaLimpio = preg_replace('/[^a-zA-Z0-9_-]/', '', str_replace(' ', '', (string)($pago['nombre_casa'] ?? 'Casa'))) ?: 'Casa';
+                            $nombreCasaReal = (string)($pago['nombre_casa'] ?? 'Propiedad');
+                            $nombreCasaLimpio = preg_replace('/[^a-zA-Z0-9_-]/', '', str_replace(' ', '', $nombreCasaReal)) ?: 'Casa';
                             ?>
                             <tr class="border-b border-surface-container/60 hover:bg-surface-container/30 transition-colors">
                                 <td class="py-4">
-                                    <div class="font-semibold text-on-surface"><?= htmlspecialchars($numFactura, ENT_QUOTES, 'UTF-8') ?> (Servicio smartSACH)</div>
-                                    <div class="text-xs text-on-surface-variant mt-0.5">Generado: <?= htmlspecialchars($fechaFmt, ENT_QUOTES, 'UTF-8') ?></div>
+                                    <div class="font-semibold text-on-surface"><?= htmlspecialchars($numFactura, ENT_QUOTES, 'UTF-8') ?></div>
+                                    <div class="text-xs text-on-surface-variant mt-0.5">
+                                        <?= htmlspecialchars($nombreCasaReal, ENT_QUOTES, 'UTF-8') ?> • <?= htmlspecialchars($fechaFmt, ENT_QUOTES, 'UTF-8') ?>
+                                    </div>
                                 </td>
                                 <td class="py-4 text-center font-mono text-xs text-on-surface-variant">REF-<?= (int)$pago['suscripcion_id'] ?></td>
                                 <td class="py-4 text-center">
@@ -221,102 +290,147 @@ if (substr($base, -1) !== '/') {
 
 <script>
     let selectedMethod = '';
+    let selectedPropertyIsMoroso = false;
+
+    function updatePayButtonState() {
+        const btnPagar = document.getElementById('btn-pagar');
+        const btnPagarLabel = document.getElementById('btn-pagar-label');
+        const form = document.getElementById('simulated-payment-form');
+        const btnAlDia = document.getElementById('btn-al-dia');
+        const select = document.getElementById('top_suscripcion_id');
+        const hasProperty = !!(select && select.value);
+
+        if (!hasProperty) {
+            form.style.display = 'block';
+            btnAlDia.style.display = 'none';
+            btnPagar.disabled = true;
+            btnPagar.className = 'w-full bg-slate-200 text-slate-500 py-3 rounded-full font-bold transition-all cursor-not-allowed flex items-center justify-center gap-2';
+            btnPagarLabel.textContent = 'Sin propiedades registradas';
+            return;
+        }
+
+        if (!selectedPropertyIsMoroso) {
+            form.style.display = 'none';
+            btnAlDia.style.display = 'flex';
+            return;
+        }
+
+        form.style.display = 'block';
+        btnAlDia.style.display = 'none';
+
+        if (selectedMethod) {
+            btnPagar.disabled = false;
+            btnPagar.className = 'w-full bg-secondary hover:bg-[#00ab5d] text-white py-3 rounded-full font-bold shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer';
+            btnPagarLabel.textContent = 'Pagar Ahora';
+        } else {
+            btnPagar.disabled = true;
+            btnPagar.className = 'w-full bg-slate-200 text-slate-500 py-3 rounded-full font-bold transition-all cursor-not-allowed flex items-center justify-center gap-2';
+            btnPagarLabel.textContent = 'Selecciona un método de pago';
+        }
+    }
 
     function selectMethod(method) {
         selectedMethod = method;
         document.getElementById('selected-method-val').value = method;
 
-        // Reset borders
         document.querySelectorAll('#payment-methods button').forEach(btn => {
             btn.classList.remove('border-primary', 'bg-primary/5');
             btn.classList.add('border-surface-container');
         });
         
-        // Reset radio dots
         document.querySelectorAll('#payment-methods button span[id^="radio-"]').forEach(dot => {
             dot.innerHTML = '';
         });
 
-        // Set selected
         const activeBtn = document.getElementById('method-' + method);
-        activeBtn.classList.remove('border-surface-container');
-        activeBtn.classList.add('border-primary', 'bg-primary/5');
+        if (activeBtn) {
+            activeBtn.classList.remove('border-surface-container');
+            activeBtn.classList.add('border-primary', 'bg-primary/5');
+        }
 
         const activeDot = document.getElementById('radio-' + method);
-        activeDot.innerHTML = '<span class="w-2.5 h-2.5 bg-primary rounded-full inline-block"></span>';
+        if (activeDot) {
+            activeDot.innerHTML = '<span class="w-2.5 h-2.5 bg-primary rounded-full inline-block"></span>';
+        }
+
+        updatePayButtonState();
     }
 
     function confirmPayment(e) {
+        const select = document.getElementById('top_suscripcion_id');
+        if (!select || !select.value) {
+            alert('Por favor, selecciona una propiedad antes de continuar.');
+            return false;
+        }
         if (!selectedMethod) {
             alert('Por favor, selecciona un método de pago antes de continuar.');
             return false;
         }
-        
-        let methodStr = '';
-        if (selectedMethod === 'tarjeta') methodStr = 'Tarjeta de Crédito/Débito';
-        if (selectedMethod === 'paypal') methodStr = 'PayPal';
-        if (selectedMethod === 'ach') methodStr = 'ACH / Banco Local';
 
-        const select = document.getElementById('top_suscripcion_id');
+        const methodLabels = {
+            tarjeta: 'Tarjeta de Crédito/Débito',
+            yappy: 'Yappy',
+            ach: 'ACH / Banco Local'
+        };
+        const methodStr = methodLabels[selectedMethod] || selectedMethod;
+
         const option = select.options[select.selectedIndex];
-        const ubicacionText = option.getAttribute('data-nombre');
-        const monto = parseFloat(option.getAttribute('data-monto')).toFixed(2);
+        const ubicacionText = option.getAttribute('data-nombre') || 'Propiedad';
+        const monto = parseFloat(option.getAttribute('data-monto') || '0').toFixed(2);
 
-        return confirm(`¿Confirmar pago de ${ubicacionText.trim()} por $${monto} usando ${methodStr}?`);
+        return confirm(`¿Confirmar pago en línea de ${ubicacionText.trim()} por $${monto} usando ${methodStr}?`);
     }
 
     function updateDashboard(select) {
+        if (!select || select.selectedIndex < 0) {
+            selectedPropertyIsMoroso = false;
+            updatePayButtonState();
+            return;
+        }
         const option = select.options[select.selectedIndex];
-        if (!option.value) return;
+        if (!option || !option.value) return;
 
         const estado = option.getAttribute('data-estado');
-        const monto = parseFloat(option.getAttribute('data-monto')).toFixed(2);
+        const monto = parseFloat(option.getAttribute('data-monto') || '0').toFixed(2);
+        const vencimiento = option.getAttribute('data-vencimiento') || 'Sin fecha';
         const subId = option.value;
 
-        // Elementos UI
         const cardMonto = document.getElementById('card-monto');
+        const cardVencimiento = document.getElementById('card-vencimiento');
         const cardBadgeMonto = document.getElementById('card-badge-monto');
-        const cardEstadoTexto = document.getElementById('card-estado-texto');
-        const cardBadgeEstado = document.getElementById('card-badge-estado');
-        
-        const form = document.getElementById('simulated-payment-form');
         const formSubId = document.getElementById('form_suscripcion_id');
-        const btnAlDia = document.getElementById('btn-al-dia');
-        const btnSeleccionar = document.getElementById('btn-seleccionar');
 
-        if (estado === 'moroso') {
+        formSubId.value = subId;
+        selectedPropertyIsMoroso = (estado === 'moroso');
+
+        if (cardVencimiento) {
+            const labelSpan = cardVencimiento.querySelector('span:last-child');
+            if (labelSpan) {
+                labelSpan.textContent = 'Vencimiento: ' + vencimiento;
+            }
+        }
+
+        if (selectedPropertyIsMoroso) {
             cardMonto.textContent = '$' + monto;
             cardBadgeMonto.textContent = 'Pendiente';
             cardBadgeMonto.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
-            
-            cardEstadoTexto.textContent = 'Moroso';
-            cardEstadoTexto.className = 'text-2xl font-black mt-2 block text-red-600';
-            
-            cardBadgeEstado.textContent = 'Mora';
-            cardBadgeEstado.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800';
-
-            // Activar pago
-            formSubId.value = subId;
-            form.style.display = 'block';
-            btnAlDia.style.display = 'none';
-            if (btnSeleccionar) btnSeleccionar.style.display = 'none';
         } else {
             cardMonto.textContent = '$0.00';
             cardBadgeMonto.textContent = 'Pagado';
             cardBadgeMonto.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800';
-            
-            cardEstadoTexto.textContent = 'Al Día';
-            cardEstadoTexto.className = 'text-2xl font-black mt-2 block text-[#00c46a]';
-            
-            cardBadgeEstado.textContent = 'Activo';
-            cardBadgeEstado.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800';
-
-            // Desactivar pago
-            form.style.display = 'none';
-            btnAlDia.style.display = 'flex';
-            if (btnSeleccionar) btnSeleccionar.style.display = 'none';
         }
+
+        updatePayButtonState();
     }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const select = document.getElementById('top_suscripcion_id');
+        if (select) {
+            updateDashboard(select);
+        } else {
+            updatePayButtonState();
+        }
+    });
 
     function escapeHtmlPdf(str) {
         if (str === null || str === undefined) return '';
@@ -344,11 +458,10 @@ if (substr($base, -1) !== '/') {
     function descargarFactura(pagoId, numFactura, monto, metodo, dateStr, subId, fechaFormat, nombreCasa = 'Casa') {
         const safeNumFactura = escapeHtmlPdf(numFactura);
         const safeFecha = escapeHtmlPdf(fechaFormat);
-        const safeMetodo = escapeHtmlPdf(String(metodo || 'N/A').replace('simulacion_', ''));
+        const safeMetodo = escapeHtmlPdf(String(metodo || 'N/A').replace(/^(simulacion_|pago_)/, '').toUpperCase());
         const safeSubId = escapeHtmlPdf(subId);
         const safeMonto = escapeHtmlPdf(monto);
 
-        // Generar un div temporal con valores estrictamente sanitizados
         const div = document.createElement('div');
         div.style.padding = '40px';
         div.style.fontFamily = 'sans-serif';
@@ -377,7 +490,7 @@ if (substr($base, -1) !== '/') {
                 <p>SmartSACH - Chiriquí, Panamá</p>
             </div>
         `;
-        
+
         const userName = <?= json_encode(isset($_SESSION['user_nombre']) ? (preg_replace('/[^a-zA-Z0-9]/', '', (string)$_SESSION['user_nombre']) ?: 'Usuario') : 'Usuario', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
         const safeCasaFile = String(nombreCasa || 'Casa').replace(/[^a-zA-Z0-9_-]/g, '') || 'Casa';
         const safeDateFile = String(dateStr || '').replace(/[^0-9]/g, '');

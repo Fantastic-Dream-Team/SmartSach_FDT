@@ -148,7 +148,7 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
                         </div>
                         <!-- Cédula -->
                         <div>
-                            <input id="reg-cedula" maxlength="10" class="w-full bg-[#9bb2a8]/30 border-none rounded-full py-3 px-6 text-on-surface placeholder:text-on-surface/50 focus:ring-2 focus:ring-primary outline-none" placeholder="Cédula (X-XXX-XXX ó XX-XXX-XXX)" type="text"/>
+                            <input id="reg-cedula" maxlength="15" class="w-full bg-[#9bb2a8]/30 border-none rounded-full py-3 px-6 text-on-surface placeholder:text-on-surface/50 focus:ring-2 focus:ring-primary outline-none" placeholder="Cédula (Ej. 4-789-1234, PE-12-345 o 9 dígitos)" type="text"/>
                             <p id="err-cedula" class="hidden text-red-500 text-xs mt-1 px-4"></p>
                         </div>
                         <!-- Celular -->
@@ -284,13 +284,13 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
             });
         }
 
-        // --- Máscara de Cédula: solo dígitos y guiones (X-XXX-XXX ó XX-XXX-XXX) ---
+        // --- Máscara de Cédula Panameña: prefijos PE/E/N o provincia 1-13 con guiones, o 9 dígitos ---
         const cedulaInput = document.getElementById('reg-cedula');
         cedulaInput.addEventListener('input', function() {
-            let val = this.value.replace(/[^0-9-]/g, ''); // Solo dígitos y guiones
+            let val = this.value.toUpperCase().replace(/[^0-9PEN-]/g, '');
             val = val.replace(/--+/g, '-');               // Sin guiones dobles
             val = val.replace(/^-/, '');                  // Sin guión al inicio
-            if (val.length > 10) val = val.slice(0, 10); // Máx 10 chars (XX-XXX-XXX)
+            if (val.length > 15) val = val.slice(0, 15);  // Máx 15 chars
             this.value = val;
         });
 
@@ -315,7 +315,7 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
             // Recoger valores
             const nombre       = document.getElementById('reg-nombre').value.trim();
             const apellido     = document.getElementById('reg-apellido').value.trim();
-            const cedula       = document.getElementById('reg-cedula').value.trim();
+            const cedula       = document.getElementById('reg-cedula').value.trim().toUpperCase();
             const telefono     = document.getElementById('reg-telefono').value.trim();
             const direccion    = document.getElementById('reg-direccion').value.trim();
             const email        = document.getElementById('reg-email').value.trim();
@@ -326,13 +326,13 @@ $supabaseAnonKey = getenv('SUPABASE_ANON_KEY') ?: '';
             if (!nombre)   { showFieldError('nombre',   'El nombre es obligatorio.');   hasError = true; }
             if (!apellido) { showFieldError('apellido', 'El apellido es obligatorio.'); hasError = true; }
 
-            // Regex cédula: X-XXX-XXX ó XX-XXX-XXX
-            const cedulaRegex = /^\d{1,2}-\d{3}-\d{3}$/;
+            // Regex cédula panameña estándar (1-13, PE, E, N) o 9 dígitos sin guiones
+            const cedulaRegex = /^(?:(?:PE|E|N|[1-9]|1[0-3])-\d{1,4}-\d{1,6}|\d{9})$/;
             if (!cedula) {
                 showFieldError('cedula', 'La cédula es obligatoria.');
                 hasError = true;
             } else if (!cedulaRegex.test(cedula)) {
-                showFieldError('cedula', 'Formato inválido. Debe ser X-XXX-XXX ó XX-XXX-XXX.');
+                showFieldError('cedula', 'Formato inválido. Ejemplos: 4-789-1234, PE-12-345, E-8-12345 o 9 dígitos.');
                 hasError = true;
             }
 

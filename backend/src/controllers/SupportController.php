@@ -2,6 +2,7 @@
 namespace App\Controllers;
 
 use App\Helpers\Csrf;
+use App\Models\Notificacion;
 use App\Models\ReporteIncidencia;
 use App\Models\UbicacionServicio;
 use DomainException;
@@ -11,10 +12,12 @@ use Throwable;
 class SupportController {
     private $reporteModel;
     private $ubicacionModel;
+    private $notificacionModel;
 
     public function __construct() {
         $this->reporteModel = new ReporteIncidencia();
         $this->ubicacionModel = new UbicacionServicio();
+        $this->notificacionModel = new Notificacion();
     }
 
     /**
@@ -29,12 +32,31 @@ class SupportController {
         $userId = $_SESSION['user_id'];
         $ubicaciones = [];
         $reportes = [];
+        $respuestasPorReporte = [];
         $notifRepliesCount = 0;
 
         try {
             $ubicaciones = $this->ubicacionModel->findByUsuarioId($userId);
             $reportes = $this->reporteModel->findByUsuarioId($userId);
             $notifRepliesCount = $this->reporteModel->getUnreadRepliesCount($userId);
+
+            // Vincular notificaciones de seguimiento del gestor con cada reporte por código (#00XX)
+            $notificaciones = $this->notificacionModel->findByUsuarioId($userId);
+            foreach ($notificaciones as $notif) {
+                if (($notif['tipo_notificacion'] ?? '') !== 'incidencia') {
+                    continue;
+                }
+                if (preg_match('/#(\d+)/', (string)($notif['titulo'] ?? ''), $matches)) {
+                    $repIdMatch = (int)$matches[1];
+                    if (!isset($respuestasPorReporte[$repIdMatch])) {
+                        $respuestasPorReporte[$repIdMatch] = [
+                            'titulo'  => (string)($notif['titulo'] ?? ''),
+                            'mensaje' => (string)($notif['mensaje'] ?? ''),
+                            'fecha'   => (string)($notif['fecha_envio'] ?? '')
+                        ];
+                    }
+                }
+            }
         } catch (Throwable $e) {
             error_log('Error en SupportController::index: ' . $e->getMessage());
             $_SESSION['error'] = 'Ocurrió un error interno. Intente nuevamente.';
@@ -106,7 +128,10 @@ class SupportController {
                     throw new RuntimeException("Error al guardar el reporte.");
                 }
 
-                $_SESSION['success'] = "Reporte enviado exitosamente. Estaremos atendiendo su caso a la brevedad.";
+                $_SESSION['report_submitted'] = [
+                    'id' => (int)$reportId,
+                    'tipo' => $tipoIncidencia
+                ];
                 header("Location: help");
                 exit;
             } catch (DomainException $e) {

@@ -11,15 +11,22 @@ class Suscripcion {
     }
 
     /**
-     * Obtiene las suscripciones de un usuario que estén activas.
+     * Obtiene las suscripciones de un usuario que estén activas, incluyendo tarifa calculada desde BD.
      */
     public function findByUsuarioId($usuarioId) {
-        $sql = "SELECT s.*, u.nombre_referencia, u.descripcion_direccion, r.nombre_ruta 
+        $sql = "SELECT s.*, u.nombre_referencia, u.descripcion_direccion, r.nombre_ruta,
+                       CASE
+                           WHEN LOWER(COALESCE(u.nombre_referencia, '')) LIKE '%david%'
+                             OR LOWER(COALESCE(u.descripcion_direccion, '')) LIKE '%david%'
+                           THEN 10.00
+                           ELSE 15.00
+                       END AS monto_calculado
                 FROM public.suscripciones s
                 LEFT JOIN public.ubicaciones_servicio u ON s.ubicacion_id = u.ubicacion_id
                 LEFT JOIN public.rutas r ON s.ruta_id = r.ruta_id
                 WHERE s.usuario_id = :usuario_id 
-                AND (s.estado_suscripcion = 'activa' OR s.estado_suscripcion IS NULL)";
+                AND (s.estado_suscripcion = 'activa' OR s.estado_suscripcion IS NULL)
+                ORDER BY CASE WHEN s.estado_pago = 'moroso' THEN 0 ELSE 1 END, s.suscripcion_id ASC";
         $stmt = $this->db->prepare($sql);
         $stmt->execute(['usuario_id' => $usuarioId]);
         return $stmt->fetchAll();
@@ -52,10 +59,17 @@ class Suscripcion {
     }
 
     /**
-     * Obtiene una suscripción verificando estrictamente que pertenezca al usuario (anti-IDOR).
+     * Obtiene una suscripción verificando estrictamente que pertenezca al usuario (anti-IDOR),
+     * incluyendo la tarifa mensual calculada directamente en SQL.
      */
     public function findByIdAndUsuarioId($id, $usuarioId) {
-        $sql = "SELECT s.*, u.nombre_referencia, u.descripcion_direccion, r.nombre_ruta 
+        $sql = "SELECT s.*, u.nombre_referencia, u.descripcion_direccion, r.nombre_ruta,
+                       CASE
+                           WHEN LOWER(COALESCE(u.nombre_referencia, '')) LIKE '%david%'
+                             OR LOWER(COALESCE(u.descripcion_direccion, '')) LIKE '%david%'
+                           THEN 10.00
+                           ELSE 15.00
+                       END AS monto_calculado
                 FROM public.suscripciones s
                 LEFT JOIN public.ubicaciones_servicio u ON s.ubicacion_id = u.ubicacion_id
                 LEFT JOIN public.rutas r ON s.ruta_id = r.ruta_id

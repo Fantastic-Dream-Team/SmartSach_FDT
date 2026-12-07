@@ -2,6 +2,7 @@
 namespace App\Controllers;
 
 use App\Helpers\Csrf;
+use App\Helpers\Validator;
 use App\Models\Usuario;
 use Exception;
 
@@ -201,6 +202,14 @@ class AuthController {
      * y el rol 'Cliente' se asigna estrictamente del lado del servidor/BD (nunca desde el cliente).
      */
     public function register() {
+        if (isset($_POST['cedula'])) {
+            $cedulaSanitizada = Validator::sanitizeCedula((string)$_POST['cedula']);
+            if (!Validator::isValidCedulaPanamena($cedulaSanitizada)) {
+                $_SESSION['error'] = "Formato de cédula panameña inválido. Ejemplos válidos: 4-789-1234, PE-12-345 o 9 dígitos.";
+                header("Location: auth?action=register");
+                exit;
+            }
+        }
         $_SESSION['error'] = "El registro debe realizarse a través del formulario de Supabase. Todo nuevo usuario público recibe rol de cliente automáticamente.";
         header("Location: auth?action=register");
         exit;
