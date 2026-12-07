@@ -115,6 +115,48 @@ class ConductorController {
     }
 
     /**
+     * Muestra la lista de clientes y paradas asignadas a la ruta seleccionada.
+     */
+    public function clientes() {
+        $rutasDisponibles = [];
+        $clientes = [];
+        $selectedRuta = null;
+        $rutaId = null;
+        $totalClientes = 0;
+        $clientesAlDia = 0;
+        $clientesMorosos = 0;
+
+        try {
+            $rutasDisponibles = $this->rutaModel->findAll();
+
+            $rutaId = filter_input(INPUT_GET, 'ruta_id', FILTER_VALIDATE_INT);
+            if (!$rutaId && !empty($rutasDisponibles)) {
+                $rutaId = (int)$rutasDisponibles[0]['ruta_id'];
+            }
+
+            if ($rutaId) {
+                $selectedRuta = $this->rutaModel->findById($rutaId);
+                if ($selectedRuta) {
+                    $clientes = $this->rutaModel->getClientesByRuta($rutaId) ?: [];
+                    $totalClientes = count($clientes);
+                    foreach ($clientes as $c) {
+                        if (($c['estado_financiero'] ?? '') === 'moroso') {
+                            $clientesMorosos++;
+                        } else {
+                            $clientesAlDia++;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            error_log('Error en ConductorController::clientes: ' . $e->getMessage());
+            $_SESSION['error'] = 'Ocurrió un error interno al cargar la lista de clientes. Intente nuevamente.';
+        }
+
+        require_once __DIR__ . '/../../../frontend/src/pages/conductor_clientes.php';
+    }
+
+    /**
      * Endpoint API: Obtiene los clientes de una ruta específica (formato JSON).
      */
     public function getClientesPorRuta() {

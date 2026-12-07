@@ -78,6 +78,7 @@ class Ruta {
                     u.direccion,
                     u.telefono,
                     us.ubicacion_id,
+                    us.nombre_referencia,
                     us.descripcion_direccion,
                     ST_Y(us.coordenadas_gps::geometry) AS latitud,
                     ST_X(us.coordenadas_gps::geometry) AS longitud,
